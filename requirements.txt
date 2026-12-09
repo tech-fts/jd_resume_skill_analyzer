@@ -1,0 +1,16 @@
+# PDF and DOCX extraction (Step 1)
+pypdf>=5,<7
+python-docx>=1.2,<2
+
+# NLP and resume parsing (Step 2)
+spacy>=3.8,<4
+dateparser>=1.2,<2
+rapidfuzz>=3.0,<4
+PyYAML>=6,<7
+
+# Data validation
+pydantic>=2,<3
+
+# Testing
+pytest>=8,<10
+reportlab>=4,<5
