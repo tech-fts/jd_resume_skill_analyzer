@@ -2,50 +2,28 @@
 
 import re
 from datetime import date
-from typing import Annotated, Literal, Self
+from typing import Self
 
 from pydantic import (
-    BaseModel,
-    ConfigDict,
     Field,
     HttpUrl,
-    StringConstraints,
     field_validator,
     model_validator,
 )
 
 
-NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-SkillType = Literal[
-    "technical",
-    "soft",
-    "tool",
-    "industry_knowledge",
-    "certification",
-    "professional_competency",
-]
+from app.schemas.common import NonEmptyText as NonEmptyText, OptionalInfoModel
+from app.schemas.common import SchemaModel as ResumeModel
+from app.schemas.skill import NormalizedSkill as NormalizedSkill, SkillType as SkillType
 
 
-class ResumeModel(BaseModel):
-    """Reject misspelled fields and trim surrounding whitespace."""
-
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-
-class CandidateInfo(ResumeModel):
+class CandidateInfo(OptionalInfoModel):
     full_name: NonEmptyText | None = None
     email: NonEmptyText | None = None
     phone: NonEmptyText | None = None
     location: NonEmptyText | None = None
     professional_title: NonEmptyText | None = None
     summary: NonEmptyText | None = None
-
-    @field_validator("*", mode="before")
-    @classmethod
-    def blank_information_is_unknown(cls, value):
-        if isinstance(value, str) and not value.strip():
-            return None
-        return value
 
     @field_validator("email")
     @classmethod
@@ -54,18 +32,6 @@ class CandidateInfo(ResumeModel):
         if value is not None and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
             raise ValueError("email must have the form name@example.com")
         return value
-
-
-class NormalizedSkill(ResumeModel):
-    """An accepted taxonomy match; unmatched text must not be forced into one."""
-
-    original_name: NonEmptyText
-    normalized_name: NonEmptyText
-    category: NonEmptyText
-    subcategory: NonEmptyText | None = None
-    skill_type: SkillType
-    confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
-    match_method: Literal["exact", "alias", "fuzzy"]
 
 
 class WorkExperience(ResumeModel):
