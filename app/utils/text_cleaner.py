@@ -4,6 +4,11 @@ import re
 import unicodedata
 
 
+def comparison_key(text: str) -> str:
+    """Compare canonical skill names without losing distinctions like C++/C#."""
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+
+
 def clean_text(text: str) -> str:
     """Normalize typography and spacing while retaining lines and skill syntax."""
     if not isinstance(text, str):

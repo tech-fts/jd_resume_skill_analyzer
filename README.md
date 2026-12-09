@@ -2,9 +2,10 @@
 
 Initial scaffold for a resume and job description analyzer. Document text
 extraction, validated resume/job schemas, taxonomy-based skill extraction and
-normalization, and rule-based job description parsing are implemented. API,
-database, resume parser, matching, scoring, ranking, and application entry-point
-files are empty placeholders.
+normalization, rule-based job description parsing, skill matching, and weighted
+skill scoring are implemented. API, database, resume parser, ranking, and
+application entry-point files are empty placeholders. Broader candidate scoring
+for experience and education is not implemented.
 Skill extraction uses explicit vocabulary matching; no trained NLP model or LLM
 is required by the implemented services.
 
@@ -29,7 +30,9 @@ Skill tests cover cross-profession extraction, aliases, spelling variations,
 ambiguous matches, punctuation, and extending the taxonomy without code changes.
 JD tests cover metadata, sections, requirement levels, experience ranges,
 cross-profession canonical name compatibility, custom taxonomies, and DOCX input.
-Resume parser and other service test files remain placeholders for future work.
+Matching/scoring tests cover multiple professions, duplicates, missing evidence,
+alternative requirements, custom weights, and DOCX-to-skill-analysis flows.
+The resume parser test file remains a placeholder for future work.
 
 ## Extract text
 
@@ -302,6 +305,7 @@ matching can compare the common `normalized_name` field.
 | --- | --- |
 | `JobInfo` | Optional title, company, location, employment type, and work mode |
 | `JobSkillRequirement` | Shared normalized skill fields plus requirement level and evidence |
+| `SkillRequirementGroup` | One requirement satisfied by any canonical option; supports a singleton too |
 | `ExperienceRequirement` | Minimum/maximum years, requirement level, and source clause |
 | `JobData` | Metadata, summary, responsibilities, qualifications, skills, and links |
 
@@ -362,7 +366,8 @@ explicit clause wording overrides it. Skills mentioned in responsibilities or a
 generic skills section remain `unspecified` unless the text says otherwise.
 Common negations and optional wording produce `not_required`; a prohibition such
 as `must not use Python` remains `unspecified`, not a positive requirement.
-Mixed clauses such as `Python required; Docker preferred` are handled separately.
+Mixed clauses such as `Python required; Docker preferred` and
+`Python required, Docker would be a plus` are handled separately.
 
 Repeated canonical skills are merged, keeping first-mention order and distinct
 evidence. Required plus preferred mentions resolve to required. Contradictory
@@ -386,7 +391,13 @@ previous requirement section, and benefits/company sections are excluded from
 skill requirements. The parser is an English, rule-based first implementation:
 it does not fully understand complex sentence scope, word-number/month-based
 experience expressions, every heading convention, or multilingual requirements.
-Incomplete source information is not filled with invented facts.
+Incomplete source information is not filled with invented facts. Simple OR
+lists such as `AutoCAD or Revit` and `AutoCAD, Revit, or SOLIDWORKS` produce
+`skill_requirement_groups`; either option satisfies one requirement. When these
+groups are present, separate single-skill clauses are preserved as singleton
+groups too. Complex or partially unknown alternatives such as `AutoCAD or Revit
+and HVAC` or `AutoCAD or equivalent` become unspecified with `parsing_notes`
+for review, rather than being scored as independent mandatory skills.
 
 For DRY and separation of responsibilities, shared validation primitives now
 live in `app/schemas/common.py`, and the common skill model lives in
@@ -399,5 +410,118 @@ separate from parsing.
 
 ```bash
 .venv/bin/python -m pytest tests/test_job_schema.py tests/test_jd_parser.py tests/test_text_cleaner.py -v
+.venv/bin/python -m pytest -q
+```
+
+## Step 5: occupation-independent skill matching and scoring
+
+The matching engine compares canonical names across all skill types and
+professions. It does not infer skills from job titles, substitute related skills,
+or repeat alias/fuzzy matching. Normalize individual labels or extract skills
+through the shared taxonomy first.
+
+| File | Responsibility |
+| --- | --- |
+| `app/schemas/analysis.py` | Validated match records, coverage, score weights, and combined result |
+| `app/services/skill_matcher.py` | Matched/missing requirements, unscored mentions, extra skills |
+| `app/services/scoring_engine.py` | Coverage and configurable weighted skill score |
+| `app/services/analysis_service.py` | Compose matching and scoring through injectable interfaces |
+| `app/services/requirement_rules.py` | One priority-conflict policy shared by the parser and matcher |
+
+Example using nursing skills:
+
+```python
+from app.schemas.resume import ResumeData
+from app.services.analysis_service import analyze_skills
+from app.services.jd_parser import JDParser
+from app.services.skill_extractor import SkillExtractor
+
+shared = SkillExtractor()
+resume = ResumeData(normalized_skills=shared.extract(
+    "Patient Assessment, Wound Care, EHR, Leadership, Patient Education"
+))
+job = JDParser(shared).parse("""Job Title: Nurse
+Requirements:
+- Patient Assessment, Wound Care, EHR, Infection Control
+Preferred:
+- Leadership, BLS
+""")
+analysis = analyze_skills(resume, job)
+print(analysis.scores.required.percentage)    # 75.0
+print(analysis.scores.preferred.percentage)   # 50.0
+print(analysis.scores.overall_skill_score)    # 70.0
+print(analysis.model_dump_json(indent=2))
+```
+
+Here, the candidate matches three of four required skills and one of two
+preferred skills. Patient Education is extra and earns no score. The same
+interfaces work for financial reporting, mechanical design, marketing,
+teaching, programming, and other configured skills. Building this `ResumeData`
+supplies only its skill records; automatic personal/work-history parsing remains
+pending.
+
+`SkillMatchResult` exposes `matched_required`, `missing_required`,
+`matched_preferred`, `missing_preferred`, `unspecified`, `not_required`,
+`extra_skills`, and `review_notes`. Each requirement record contains its JD
+`options`, corresponding candidate `matched_skills`, and JD `evidence`, preserving
+categories, skill types, original aliases, and confidence. A missing record means
+the supplied resume has no matching evidence, not that the person lacks the skill.
+
+Matching preserves first-mention order, deduplicates canonical names, and merges
+duplicate requirement evidence. Required plus preferred mentions resolve to
+required. Conflicting positive and not-required priorities become unspecified
+and are reported for review. Inputs are copied/revalidated, not modified.
+`technical_skills` alone is not sufficient: attempting to match a resume with
+raw technical labels but no normalized skills raises a clear error.
+
+Alternative groups count once: `AutoCAD or Revit` is satisfied by either or both,
+and missing only when neither is evidenced. Group options must reference the
+job's normalized skills. Explicit groups replace their members' flat records;
+an independently mandatory option can be represented by an additional singleton
+group. Identical groups are merged, while distinct overlapping groups remain
+separate requirements. Ungrouped flat skills are evaluated as singletons.
+
+Required and preferred coverage each use matched requirement count divided by
+total requirement count. The default skill score is 80% required and 20%
+preferred. Both weights must be finite, nonnegative, and sum to one:
+
+```python
+from app.schemas.analysis import SkillScoreWeights
+from app.services.analysis_service import analyze_skills
+from app.services.scoring_engine import ScoringEngine
+
+analysis = analyze_skills(
+    resume, job,
+    scorer=ScoringEngine(SkillScoreWeights(required=0.7, preferred=0.3)),
+)
+```
+
+If one group is absent, the other receives all available weight. An absent
+group's percentage is `None`/JSON `null`, not 0 or 100. If neither group exists,
+the overall score is unavailable with an explanation. If all present groups have
+zero configured weight, the score is also unavailable. The output records both
+configured and effective weights. An empty candidate skill list yields zero
+coverage when scorable requirements exist. Percentages are displayed to two
+decimals; weighting uses unrounded ratios.
+
+Unspecified and explicitly not-required mentions remain visible but are excluded
+from scoring. A candidate skill mentioned in either of those JD categories is
+not called extra; extra means absent from all normalized JD mentions. Matching
+confidence is metadata, not a proficiency multiplier. Scores measure only the
+normalized requirements supplied: missing vocabulary, incorrect extraction,
+negated resume mentions, and unresolved clauses require review. They are not an
+overall candidate suitability score, verification of credentials, or an
+evaluation of work experience/education. The earlier review's first-line title
+heuristic and direct-extractor Unicode inconsistency remain limitations outside
+this matching implementation.
+
+The matcher and scorer can also be called separately through `match_skills()`
+and `score_skills()`. The analysis service depends on small `match()` and
+`score()` interfaces, so either implementation can be substituted without
+changing the other. There are no new dependencies, database writes, API calls,
+or ranking rules in this step.
+
+```bash
+.venv/bin/python -m pytest tests/test_skill_matcher.py tests/test_scoring_engine.py tests/test_analysis_schema.py -v
 .venv/bin/python -m pytest -q
 ```

@@ -2,7 +2,6 @@
 
 import json
 import re
-import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -11,14 +10,10 @@ from rapidfuzz.fuzz import ratio
 
 from app.schemas.common import NonEmptyText, SchemaModel
 from app.schemas.skill import NormalizedSkill, SkillNormalizationResult, SkillType
+from app.utils.text_cleaner import comparison_key as comparison_key
 
 
 DEFAULT_TAXONOMY_PATH = Path(__file__).resolve().parents[2] / "data/skills/skill_taxonomy.json"
-
-
-def comparison_key(text: str) -> str:
-    """Normalize typography, whitespace, and case without losing C++/C# syntax."""
-    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
 
 
 def term_pattern(term: str) -> str:

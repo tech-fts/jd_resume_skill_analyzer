@@ -240,3 +240,33 @@ def test_docx_to_validated_job_data(tmp_path):
     job = parse_job_description(extract_text(path))
     assert job.job.job_title == "Accountant"
     assert [skill.normalized_name for skill in job.normalized_skills] == ["Microsoft Excel", "Financial Reporting"]
+
+
+def test_required_skill_is_not_downgraded_by_another_skills_plus_wording(parser):
+    job = parser.parse("Requirements: Python required, Docker would be a plus")
+    assert {s.normalized_name: s.requirement_level for s in job.normalized_skills} == {
+        "Python": "required", "Docker": "preferred",
+    }
+
+
+def test_abbreviated_years_with_period(parser):
+    job = parser.parse("Requirements: 3 yrs. experience with Python")
+    assert job.experience_requirements[0].min_years == 3
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Required: AutoCAD or Revit", [["AutoCAD", "Revit"]]),
+    ("Required: AutoCAD, Revit, or SOLIDWORKS", [["AutoCAD", "Revit", "SOLIDWORKS"]]),
+    ("Preferred: EHR or Microsoft Excel", [["Electronic Health Records", "Microsoft Excel"]]),
+])
+def test_simple_alternative_groups(parser, text, expected):
+    job = parser.parse(text)
+    assert [group.options for group in job.skill_requirement_groups] == expected
+    assert job.parsing_notes == []
+
+
+@pytest.mark.parametrize("text", ["Required: AutoCAD or Revit and HVAC", "Required: AutoCAD or equivalent"])
+def test_complex_or_unknown_alternatives_need_review(parser, text):
+    job = parser.parse(text)
+    assert job.parsing_notes
+    assert all(group.requirement_level == "unspecified" for group in job.skill_requirement_groups)

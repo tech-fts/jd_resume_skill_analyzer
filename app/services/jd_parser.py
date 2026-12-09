@@ -5,8 +5,12 @@ from typing import Protocol
 
 from pydantic import HttpUrl, TypeAdapter, ValidationError
 
-from app.schemas.job import ExperienceRequirement, JobData, JobInfo, JobSkillRequirement, RequirementLevel
+from app.schemas.job import (
+    ExperienceRequirement, JobData, JobInfo, JobSkillRequirement,
+    RequirementLevel, SkillRequirementGroup,
+)
 from app.schemas.skill import NormalizedSkill
+from app.services.requirement_rules import resolve_requirement_level as _resolve_levels
 from app.services.skill_extractor import SkillExtractor
 from app.services.skill_normalizer import comparison_key
 from app.utils.text_cleaner import clean_text
@@ -48,7 +52,7 @@ _NOT_REQUIRED = re.compile(
     r"\b(?:not\s+(?:required|necessary|mandatory|essential|needed)|optional|"
     r"no\s+[^.;]{0,70}?\s+(?:required|necessary))\b", re.I,
 )
-_LEVEL_CUE = re.compile(r"\b(?:required|preferred|optional|mandatory|essential|desirable|must)\b", re.I)
+_LEVEL_CUE = re.compile(f"(?:{_PREFERRED.pattern}|{_REQUIRED.pattern}|{_NOT_REQUIRED.pattern})", re.I)
 _YEARS = re.compile(
     r"(?<![\w.\-])(?:(?P<qualifier>at least|minimum(?: of)?|up to|at most|maximum(?: of)?)\s+)?"
     r"(?P<low>\d+(?:\.\d+)?)\s*(?:(?:[-–—]|to)\s*(?P<high>\d+(?:\.\d+)?))?"
@@ -107,7 +111,10 @@ def _document_entries(text: str) -> tuple[JobInfo, list[tuple[str, str]]]:
 
 def _clauses(text: str) -> list[str]:
     clauses = []
-    for sentence in re.split(r";\s*|(?<=[.!?])\s+|\s+(?:but|however|whereas)\s+", text, flags=re.I):
+    for sentence in re.split(
+        r";\s*|(?<!\byrs\.)(?<!\byr\.)(?<=[.!?])\s+|\s+(?:but|however|whereas)\s+",
+        text, flags=re.I,
+    ):
         # Split mixed priorities when separate items carry their own cues.
         # Keep 'Python, SQL and Docker required' together to retain its scope.
         parts = re.split(r",\s*|\s+and\s+", sentence, flags=re.I)
@@ -130,11 +137,21 @@ def _requirement_level(text: str, section: str) -> RequirementLevel:
     return section if section in {"required", "preferred", "not_required"} else "unspecified"
 
 
-def _resolve_levels(levels: set[RequirementLevel]) -> RequirementLevel:
-    explicit = levels - {"unspecified"}
-    if "not_required" in explicit and len(explicit) > 1:
-        return "unspecified"  # Conflicting source evidence must remain reviewable.
-    return next((level for level in ("required", "preferred", "not_required") if level in explicit), "unspecified")
+def _simple_alternatives(text: str, skills: list[NormalizedSkill]) -> bool:
+    """Recognize a plain 'A or B'/'A, B, or C' list, not arbitrary Boolean prose."""
+    if len(skills) < 2:
+        return False
+    spans = []
+    for skill in skills:
+        match = re.search(re.escape(skill.original_name), text, re.I)
+        if match is None:
+            return False
+        spans.append(match.span())
+    spans.sort()
+    connectors = [text[left[1]:right[0]] for left, right in zip(spans, spans[1:])]
+    return (any(re.search(r"\bor\b", connector, re.I) for connector in connectors)
+            and all(re.fullmatch(r"\s*(?:,\s*(?:or\s*)?|or\s*)", connector, re.I)
+                    for connector in connectors))
 
 
 def _experience(text: str, level: RequirementLevel) -> list[ExperienceRequirement]:
@@ -184,6 +201,8 @@ class JDParser:
         job, entries = _document_entries(text)
         output = JobData(job=job, links=_links(text))
         summaries = []
+        clause_groups = []
+        has_alternatives = False
         collected: dict[str, tuple[NormalizedSkill, set[RequirementLevel], list[str]]] = {}
         section_fields = {
             "responsibilities": output.responsibilities,
@@ -203,13 +222,29 @@ class JDParser:
             for clause in _clauses(body):
                 level = _requirement_level(clause, section)
                 skills = self.skill_extractor.extract(clause)
+                contextual_evidence = f"{section}: {clause}"
+                if skills:
+                    has_or = bool(re.search(r"\bor\b", clause, re.I))
+                    has_alternatives = has_alternatives or has_or
+                    if has_or and _simple_alternatives(clause, skills):
+                        clause_groups.append(SkillRequirementGroup(
+                            options=[skill.normalized_name for skill in skills],
+                            requirement_level=level, evidence=[contextual_evidence],
+                        ))
+                    else:
+                        if has_or:
+                            level = "unspecified"
+                            output.parsing_notes.append("Review alternative requirement: " + clause)
+                        clause_groups.extend(SkillRequirementGroup(
+                            options=[skill.normalized_name], requirement_level=level,
+                            evidence=[contextual_evidence],
+                        ) for skill in skills)
                 for skill in skills:
                     key = comparison_key(skill.normalized_name)
                     if key not in collected:
                         collected[key] = (skill, set(), [])
                     _, levels, evidence = collected[key]
                     levels.add(level)
-                    contextual_evidence = f"{section}: {clause}"
                     if contextual_evidence not in evidence:
                         evidence.append(contextual_evidence)
                 if _EDUCATION.search(clause) and clause not in output.education_requirements:
@@ -225,6 +260,14 @@ class JDParser:
             JobSkillRequirement(**skill.model_dump(), requirement_level=_resolve_levels(levels), evidence=evidence)
             for skill, levels, evidence in collected.values()
         ]
+        for skill, levels, _ in collected.values():
+            if len(levels - {"unspecified"}) > 1 and _resolve_levels(levels) == "unspecified":
+                output.parsing_notes.append("Conflicting priorities: " + skill.normalized_name)
+        # Without OR expressions, the original flat contract stays authoritative.
+        # With OR expressions, retain singleton clauses too, so 'A or B' plus a
+        # separate mandatory 'A' does not lose that independent requirement.
+        if has_alternatives:
+            output.skill_requirement_groups = clause_groups
         # Validate the completed object, including values populated after creation.
         return JobData.model_validate(output.model_dump())
 

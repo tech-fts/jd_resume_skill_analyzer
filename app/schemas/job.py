@@ -6,6 +6,7 @@ from pydantic import Field, HttpUrl, model_validator
 
 from app.schemas.common import NonEmptyText, OptionalInfoModel, SchemaModel
 from app.schemas.skill import NormalizedSkill
+from app.utils.text_cleaner import comparison_key
 
 
 RequirementLevel = Literal["required", "preferred", "unspecified", "not_required"]
@@ -24,6 +25,21 @@ class JobSkillRequirement(NormalizedSkill):
 
     requirement_level: RequirementLevel = "unspecified"
     evidence: list[NonEmptyText] = Field(default_factory=list)
+
+
+class SkillRequirementGroup(SchemaModel):
+    """One requirement satisfied by any option; one option means a single skill."""
+
+    options: list[NonEmptyText] = Field(min_length=1)
+    requirement_level: RequirementLevel = "unspecified"
+    evidence: list[NonEmptyText] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def unique_options(self) -> Self:
+        keys = [comparison_key(option) for option in self.options]
+        if len(keys) != len(set(keys)):
+            raise ValueError("requirement group options must be unique canonical names")
+        return self
 
 
 class ExperienceRequirement(SchemaModel):
@@ -51,6 +67,16 @@ class JobData(SchemaModel):
     education_requirements: list[NonEmptyText] = Field(default_factory=list)
     experience_requirements: list[ExperienceRequirement] = Field(default_factory=list)
     normalized_skills: list[JobSkillRequirement] = Field(default_factory=list)
+    skill_requirement_groups: list[SkillRequirementGroup] = Field(default_factory=list)
+    parsing_notes: list[NonEmptyText] = Field(default_factory=list)
     certifications: list[NonEmptyText] = Field(default_factory=list)
     language_requirements: list[NonEmptyText] = Field(default_factory=list)
     links: list[HttpUrl] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def known_group_options(self) -> Self:
+        names = {comparison_key(skill.normalized_name) for skill in self.normalized_skills}
+        if any(comparison_key(option) not in names
+               for group in self.skill_requirement_groups for option in group.options):
+            raise ValueError("requirement group options must reference normalized_skills")
+        return self
