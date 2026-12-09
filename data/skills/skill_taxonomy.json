@@ -1,0 +1,1088 @@
+{
+  "version": 1,
+  "skills": [
+    {
+      "name": "Python",
+      "aliases": [
+        "Python 3",
+        "Python Programming"
+      ],
+      "category": "Programming",
+      "subcategory": "Languages",
+      "skill_type": "technical"
+    },
+    {
+      "name": "JavaScript",
+      "aliases": [
+        "JS",
+        "Java Script"
+      ],
+      "category": "Programming",
+      "subcategory": "Languages",
+      "skill_type": "technical"
+    },
+    {
+      "name": "TypeScript",
+      "aliases": [],
+      "category": "Programming",
+      "subcategory": "Languages",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Java",
+      "aliases": [],
+      "category": "Programming",
+      "subcategory": "Languages",
+      "skill_type": "technical"
+    },
+    {
+      "name": "C",
+      "aliases": [
+        "C Programming"
+      ],
+      "category": "Programming",
+      "subcategory": "Languages",
+      "skill_type": "technical",
+      "ambiguous_aliases": [
+        "C"
+      ],
+      "context_terms": [
+        "programming",
+        "language",
+        "compiler",
+        "embedded",
+        "firmware",
+        "code"
+      ]
+    },
+    {
+      "name": "C++",
+      "aliases": [
+        "C plus plus",
+        "CPP"
+      ],
+      "category": "Programming",
+      "subcategory": "Languages",
+      "skill_type": "technical"
+    },
+    {
+      "name": "C#",
+      "aliases": [
+        "C Sharp"
+      ],
+      "category": "Programming",
+      "subcategory": "Languages",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Go",
+      "aliases": [
+        "Golang"
+      ],
+      "category": "Programming",
+      "subcategory": "Languages",
+      "skill_type": "technical",
+      "ambiguous_aliases": [
+        "Go"
+      ],
+      "context_terms": [
+        "programming",
+        "golang",
+        "backend",
+        "software",
+        "language"
+      ]
+    },
+    {
+      "name": "R",
+      "aliases": [
+        "R Programming"
+      ],
+      "category": "Programming",
+      "subcategory": "Languages",
+      "skill_type": "technical",
+      "ambiguous_aliases": [
+        "R"
+      ],
+      "context_terms": [
+        "programming",
+        "statistics",
+        "statistical",
+        "analytics",
+        "language"
+      ]
+    },
+    {
+      "name": "React",
+      "aliases": [
+        "ReactJS",
+        "React.js"
+      ],
+      "category": "Programming",
+      "subcategory": "Frameworks & Platforms",
+      "skill_type": "tool"
+    },
+    {
+      "name": "Node.js",
+      "aliases": [
+        "Node",
+        "NodeJS"
+      ],
+      "category": "Programming",
+      "subcategory": "Frameworks & Platforms",
+      "skill_type": "tool",
+      "ambiguous_aliases": [
+        "Node"
+      ],
+      "context_terms": [
+        "javascript",
+        "npm",
+        "backend",
+        "server",
+        "web"
+      ]
+    },
+    {
+      "name": "FastAPI",
+      "aliases": [
+        "Fast API"
+      ],
+      "category": "Programming",
+      "subcategory": "Frameworks & Platforms",
+      "skill_type": "tool"
+    },
+    {
+      "name": "Django",
+      "aliases": [],
+      "category": "Programming",
+      "subcategory": "Frameworks & Platforms",
+      "skill_type": "tool"
+    },
+    {
+      "name": "Docker",
+      "aliases": [],
+      "category": "Programming",
+      "subcategory": "Frameworks & Platforms",
+      "skill_type": "tool"
+    },
+    {
+      "name": "Git",
+      "aliases": [],
+      "category": "Programming",
+      "subcategory": "Frameworks & Platforms",
+      "skill_type": "tool"
+    },
+    {
+      "name": "Kubernetes",
+      "aliases": [
+        "K8s"
+      ],
+      "category": "Programming",
+      "subcategory": "Frameworks & Platforms",
+      "skill_type": "tool"
+    },
+    {
+      "name": "AutoCAD",
+      "aliases": [
+        "Auto CAD"
+      ],
+      "category": "Engineering",
+      "subcategory": "Design Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "Revit",
+      "aliases": [
+        "Autodesk Revit"
+      ],
+      "category": "Engineering",
+      "subcategory": "Design Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "CATIA",
+      "aliases": [],
+      "category": "Engineering",
+      "subcategory": "Design Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "ANSYS",
+      "aliases": [
+        "Ansys Workbench"
+      ],
+      "category": "Engineering",
+      "subcategory": "Design Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "SOLIDWORKS",
+      "aliases": [
+        "Solid Works"
+      ],
+      "category": "Engineering",
+      "subcategory": "Mechanical",
+      "skill_type": "tool"
+    },
+    {
+      "name": "HVAC",
+      "aliases": [
+        "Heating Ventilation and Air Conditioning"
+      ],
+      "category": "Engineering",
+      "subcategory": "Mechanical",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Finite Element Analysis",
+      "aliases": [
+        "FEA"
+      ],
+      "category": "Engineering",
+      "subcategory": "Mechanical",
+      "skill_type": "technical"
+    },
+    {
+      "name": "CNC Machining",
+      "aliases": [
+        "CNC"
+      ],
+      "category": "Engineering",
+      "subcategory": "Mechanical",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Geometric Dimensioning and Tolerancing",
+      "aliases": [
+        "GD&T"
+      ],
+      "category": "Engineering",
+      "subcategory": "Mechanical",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Thermodynamics",
+      "aliases": [],
+      "category": "Engineering",
+      "subcategory": "Mechanical",
+      "skill_type": "technical"
+    },
+    {
+      "name": "PLC",
+      "aliases": [
+        "Programmable Logic Controller"
+      ],
+      "category": "Engineering",
+      "subcategory": "Electrical",
+      "skill_type": "technical"
+    },
+    {
+      "name": "SCADA",
+      "aliases": [
+        "Supervisory Control and Data Acquisition"
+      ],
+      "category": "Engineering",
+      "subcategory": "Electrical",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Circuit Design",
+      "aliases": [],
+      "category": "Engineering",
+      "subcategory": "Electrical",
+      "skill_type": "technical"
+    },
+    {
+      "name": "PCB Design",
+      "aliases": [
+        "Printed Circuit Board Design"
+      ],
+      "category": "Engineering",
+      "subcategory": "Electrical",
+      "skill_type": "technical"
+    },
+    {
+      "name": "STM32",
+      "aliases": [],
+      "category": "Engineering",
+      "subcategory": "Embedded Systems",
+      "skill_type": "tool"
+    },
+    {
+      "name": "FreeRTOS",
+      "aliases": [],
+      "category": "Engineering",
+      "subcategory": "Embedded Systems",
+      "skill_type": "tool"
+    },
+    {
+      "name": "UART",
+      "aliases": [],
+      "category": "Engineering",
+      "subcategory": "Embedded Systems",
+      "skill_type": "technical"
+    },
+    {
+      "name": "SPI",
+      "aliases": [
+        "Serial Peripheral Interface"
+      ],
+      "category": "Engineering",
+      "subcategory": "Embedded Systems",
+      "skill_type": "technical"
+    },
+    {
+      "name": "I2C",
+      "aliases": [
+        "I²C"
+      ],
+      "category": "Engineering",
+      "subcategory": "Embedded Systems",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Embedded C",
+      "aliases": [],
+      "category": "Engineering",
+      "subcategory": "Embedded Systems",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Structural Design",
+      "aliases": [],
+      "category": "Engineering",
+      "subcategory": "Civil & Construction",
+      "skill_type": "technical"
+    },
+    {
+      "name": "BIM",
+      "aliases": [
+        "Building Information Modeling"
+      ],
+      "category": "Engineering",
+      "subcategory": "Civil & Construction",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Quantity Surveying",
+      "aliases": [],
+      "category": "Engineering",
+      "subcategory": "Civil & Construction",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Construction Estimating",
+      "aliases": [],
+      "category": "Engineering",
+      "subcategory": "Civil & Construction",
+      "skill_type": "technical"
+    },
+    {
+      "name": "ETABS",
+      "aliases": [],
+      "category": "Engineering",
+      "subcategory": "Civil & Construction",
+      "skill_type": "tool"
+    },
+    {
+      "name": "Vehicle Diagnostics",
+      "aliases": [
+        "Automotive Diagnostics"
+      ],
+      "category": "Engineering",
+      "subcategory": "Automotive",
+      "skill_type": "technical"
+    },
+    {
+      "name": "CAN Bus",
+      "aliases": [
+        "Controller Area Network"
+      ],
+      "category": "Engineering",
+      "subcategory": "Automotive",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Powertrain Engineering",
+      "aliases": [],
+      "category": "Engineering",
+      "subcategory": "Automotive",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Automotive Electronics",
+      "aliases": [],
+      "category": "Engineering",
+      "subcategory": "Automotive",
+      "skill_type": "technical"
+    },
+    {
+      "name": "SQL",
+      "aliases": [
+        "Structured Query Language"
+      ],
+      "category": "Data & Analytics",
+      "subcategory": "Analysis",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Statistical Analysis",
+      "aliases": [],
+      "category": "Data & Analytics",
+      "subcategory": "Analysis",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Data Visualization",
+      "aliases": [],
+      "category": "Data & Analytics",
+      "subcategory": "Analysis",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Data Cleaning",
+      "aliases": [],
+      "category": "Data & Analytics",
+      "subcategory": "Analysis",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Microsoft Excel",
+      "aliases": [
+        "MS Excel",
+        "Excel"
+      ],
+      "category": "Data & Analytics",
+      "subcategory": "Software",
+      "skill_type": "tool",
+      "ambiguous_aliases": [
+        "Excel"
+      ],
+      "context_terms": [
+        "spreadsheet",
+        "spreadsheets",
+        "pivot",
+        "formulas",
+        "accounting",
+        "financial",
+        "analysis"
+      ]
+    },
+    {
+      "name": "Power BI",
+      "aliases": [
+        "PowerBI"
+      ],
+      "category": "Data & Analytics",
+      "subcategory": "Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "Tableau",
+      "aliases": [],
+      "category": "Data & Analytics",
+      "subcategory": "Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "PostgreSQL",
+      "aliases": [
+        "Postgre SQL",
+        "Postgres"
+      ],
+      "category": "Data & Analytics",
+      "subcategory": "Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "SPSS",
+      "aliases": [],
+      "category": "Data & Analytics",
+      "subcategory": "Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "Business Analysis",
+      "aliases": [],
+      "category": "Business",
+      "subcategory": "Strategy",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Strategic Planning",
+      "aliases": [
+        "Strategy"
+      ],
+      "category": "Business",
+      "subcategory": "Strategy",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Process Improvement",
+      "aliases": [],
+      "category": "Business",
+      "subcategory": "Strategy",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Stakeholder Management",
+      "aliases": [],
+      "category": "Business",
+      "subcategory": "Strategy",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Financial Reporting",
+      "aliases": [],
+      "category": "Finance & Accounting",
+      "subcategory": "Accounting",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Auditing",
+      "aliases": [
+        "Financial Auditing"
+      ],
+      "category": "Finance & Accounting",
+      "subcategory": "Accounting",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Bookkeeping",
+      "aliases": [],
+      "category": "Finance & Accounting",
+      "subcategory": "Accounting",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Tax Preparation",
+      "aliases": [],
+      "category": "Finance & Accounting",
+      "subcategory": "Accounting",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Accounts Payable",
+      "aliases": [],
+      "category": "Finance & Accounting",
+      "subcategory": "Accounting",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Accounts Receivable",
+      "aliases": [],
+      "category": "Finance & Accounting",
+      "subcategory": "Accounting",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Budgeting",
+      "aliases": [],
+      "category": "Finance & Accounting",
+      "subcategory": "Accounting",
+      "skill_type": "technical"
+    },
+    {
+      "name": "IFRS",
+      "aliases": [
+        "International Financial Reporting Standards"
+      ],
+      "category": "Finance & Accounting",
+      "subcategory": "Standards",
+      "skill_type": "industry_knowledge"
+    },
+    {
+      "name": "GAAP",
+      "aliases": [
+        "Generally Accepted Accounting Principles"
+      ],
+      "category": "Finance & Accounting",
+      "subcategory": "Standards",
+      "skill_type": "industry_knowledge"
+    },
+    {
+      "name": "QuickBooks",
+      "aliases": [],
+      "category": "Finance & Accounting",
+      "subcategory": "Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "SAP",
+      "aliases": [],
+      "category": "Finance & Accounting",
+      "subcategory": "Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "SEO",
+      "aliases": [
+        "Search Engine Optimization"
+      ],
+      "category": "Marketing",
+      "subcategory": "Digital Marketing",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Content Marketing",
+      "aliases": [],
+      "category": "Marketing",
+      "subcategory": "Digital Marketing",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Email Marketing",
+      "aliases": [],
+      "category": "Marketing",
+      "subcategory": "Digital Marketing",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Social Media Marketing",
+      "aliases": [],
+      "category": "Marketing",
+      "subcategory": "Digital Marketing",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Market Research",
+      "aliases": [],
+      "category": "Marketing",
+      "subcategory": "Digital Marketing",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Google Ads",
+      "aliases": [
+        "Google AdWords"
+      ],
+      "category": "Marketing",
+      "subcategory": "Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "Google Analytics",
+      "aliases": [
+        "GA4"
+      ],
+      "category": "Marketing",
+      "subcategory": "Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "HubSpot",
+      "aliases": [],
+      "category": "Marketing",
+      "subcategory": "Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "Recruitment",
+      "aliases": [
+        "Recruiting",
+        "Talent Acquisition"
+      ],
+      "category": "Human Resources",
+      "subcategory": "People Operations",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Payroll",
+      "aliases": [
+        "Payroll Administration"
+      ],
+      "category": "Human Resources",
+      "subcategory": "People Operations",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Employee Relations",
+      "aliases": [],
+      "category": "Human Resources",
+      "subcategory": "People Operations",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Performance Management",
+      "aliases": [],
+      "category": "Human Resources",
+      "subcategory": "People Operations",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Employee Onboarding",
+      "aliases": [],
+      "category": "Human Resources",
+      "subcategory": "People Operations",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Project Management",
+      "aliases": [
+        "Project Mgmt"
+      ],
+      "category": "Project Management",
+      "subcategory": "Delivery",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Agile",
+      "aliases": [
+        "Agile Methodology"
+      ],
+      "category": "Project Management",
+      "subcategory": "Delivery",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Scrum",
+      "aliases": [],
+      "category": "Project Management",
+      "subcategory": "Delivery",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Risk Management",
+      "aliases": [],
+      "category": "Project Management",
+      "subcategory": "Delivery",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Resource Planning",
+      "aliases": [],
+      "category": "Project Management",
+      "subcategory": "Delivery",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Negotiation",
+      "aliases": [],
+      "category": "Communication",
+      "subcategory": "Interpersonal",
+      "skill_type": "soft"
+    },
+    {
+      "name": "Presentation",
+      "aliases": [
+        "Presentation Skills"
+      ],
+      "category": "Communication",
+      "subcategory": "Interpersonal",
+      "skill_type": "soft"
+    },
+    {
+      "name": "Active Listening",
+      "aliases": [],
+      "category": "Communication",
+      "subcategory": "Interpersonal",
+      "skill_type": "soft"
+    },
+    {
+      "name": "Written Communication",
+      "aliases": [],
+      "category": "Communication",
+      "subcategory": "Interpersonal",
+      "skill_type": "soft"
+    },
+    {
+      "name": "Leadership",
+      "aliases": [],
+      "category": "Management",
+      "subcategory": "Leadership",
+      "skill_type": "soft"
+    },
+    {
+      "name": "Team Management",
+      "aliases": [],
+      "category": "Management",
+      "subcategory": "Leadership",
+      "skill_type": "soft"
+    },
+    {
+      "name": "Conflict Resolution",
+      "aliases": [],
+      "category": "Management",
+      "subcategory": "Leadership",
+      "skill_type": "soft"
+    },
+    {
+      "name": "Problem Solving",
+      "aliases": [
+        "Problem-Solving"
+      ],
+      "category": "Management",
+      "subcategory": "Leadership",
+      "skill_type": "soft"
+    },
+    {
+      "name": "Figma",
+      "aliases": [],
+      "category": "Design",
+      "subcategory": "Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "Adobe Photoshop",
+      "aliases": [
+        "Photoshop"
+      ],
+      "category": "Design",
+      "subcategory": "Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "Adobe Illustrator",
+      "aliases": [
+        "Illustrator"
+      ],
+      "category": "Design",
+      "subcategory": "Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "UI/UX Design",
+      "aliases": [
+        "UI/UX",
+        "UX/UI Design"
+      ],
+      "category": "Design",
+      "subcategory": "Product Design",
+      "skill_type": "technical"
+    },
+    {
+      "name": "User Research",
+      "aliases": [],
+      "category": "Design",
+      "subcategory": "Product Design",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Patient Assessment",
+      "aliases": [],
+      "category": "Healthcare",
+      "subcategory": "Nursing",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Medication Administration",
+      "aliases": [],
+      "category": "Healthcare",
+      "subcategory": "Nursing",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Wound Care",
+      "aliases": [],
+      "category": "Healthcare",
+      "subcategory": "Nursing",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Patient Monitoring",
+      "aliases": [],
+      "category": "Healthcare",
+      "subcategory": "Nursing",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Infection Prevention and Control",
+      "aliases": [
+        "Infection Control"
+      ],
+      "category": "Healthcare",
+      "subcategory": "Nursing",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Patient Education",
+      "aliases": [],
+      "category": "Healthcare",
+      "subcategory": "Nursing",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Phlebotomy",
+      "aliases": [],
+      "category": "Healthcare",
+      "subcategory": "Nursing",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Electronic Health Records",
+      "aliases": [
+        "EHR",
+        "Electronic Medical Records",
+        "EMR"
+      ],
+      "category": "Healthcare",
+      "subcategory": "Clinical Software",
+      "skill_type": "tool"
+    },
+    {
+      "name": "HIPAA",
+      "aliases": [],
+      "category": "Healthcare",
+      "subcategory": "Standards",
+      "skill_type": "industry_knowledge"
+    },
+    {
+      "name": "Basic Life Support",
+      "aliases": [
+        "BLS"
+      ],
+      "category": "Healthcare",
+      "subcategory": "Credentials",
+      "skill_type": "certification"
+    },
+    {
+      "name": "Advanced Cardiovascular Life Support",
+      "aliases": [
+        "ACLS"
+      ],
+      "category": "Healthcare",
+      "subcategory": "Credentials",
+      "skill_type": "certification"
+    },
+    {
+      "name": "Curriculum Development",
+      "aliases": [],
+      "category": "Education",
+      "subcategory": "Teaching",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Classroom Management",
+      "aliases": [],
+      "category": "Education",
+      "subcategory": "Teaching",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Lesson Planning",
+      "aliases": [],
+      "category": "Education",
+      "subcategory": "Teaching",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Student Assessment",
+      "aliases": [],
+      "category": "Education",
+      "subcategory": "Teaching",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Inventory Management",
+      "aliases": [],
+      "category": "Logistics",
+      "subcategory": "Supply Chain",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Supply Chain Management",
+      "aliases": [],
+      "category": "Logistics",
+      "subcategory": "Supply Chain",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Procurement",
+      "aliases": [],
+      "category": "Logistics",
+      "subcategory": "Supply Chain",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Warehouse Management",
+      "aliases": [],
+      "category": "Logistics",
+      "subcategory": "Supply Chain",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Guest Relations",
+      "aliases": [],
+      "category": "Hospitality",
+      "subcategory": "Operations",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Food Safety",
+      "aliases": [],
+      "category": "Hospitality",
+      "subcategory": "Operations",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Reservation Management",
+      "aliases": [],
+      "category": "Hospitality",
+      "subcategory": "Operations",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Crop Management",
+      "aliases": [],
+      "category": "Agriculture",
+      "subcategory": "Production",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Soil Analysis",
+      "aliases": [],
+      "category": "Agriculture",
+      "subcategory": "Production",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Irrigation Management",
+      "aliases": [],
+      "category": "Agriculture",
+      "subcategory": "Production",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Legal Research",
+      "aliases": [],
+      "category": "Legal",
+      "subcategory": "Practice",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Contract Drafting",
+      "aliases": [],
+      "category": "Legal",
+      "subcategory": "Practice",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Compliance Management",
+      "aliases": [],
+      "category": "Legal",
+      "subcategory": "Practice",
+      "skill_type": "professional_competency"
+    },
+    {
+      "name": "Quality Control",
+      "aliases": [],
+      "category": "Manufacturing",
+      "subcategory": "Quality",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Lean Manufacturing",
+      "aliases": [],
+      "category": "Manufacturing",
+      "subcategory": "Quality",
+      "skill_type": "technical"
+    },
+    {
+      "name": "Six Sigma",
+      "aliases": [],
+      "category": "Manufacturing",
+      "subcategory": "Quality",
+      "skill_type": "technical"
+    }
+  ]
+}

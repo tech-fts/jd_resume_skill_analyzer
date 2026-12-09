@@ -4,13 +4,16 @@
 # JD Resume Skill Analyzer
 
 Initial scaffold for a resume and job description analyzer. Document text
-extraction and the validated resume output schema are implemented. API, database,
-parser, skill extraction/normalization, matching, scoring, ranking, and application
-entry-point files are empty placeholders. No NLP or LLM processing runs yet.
+extraction, validated resume/job schemas, taxonomy-based skill extraction and
+normalization, and rule-based job description parsing are implemented. API,
+database, resume parser, matching, scoring, ranking, and application entry-point
+files are empty placeholders.
+Skill extraction uses explicit vocabulary matching; no trained NLP model or LLM
+is required by the implemented services.
 
 ## Setup and verification
 
-Requires Python 3.10 or newer.
+Requires Python 3.11 or newer.
 
 ```bash
 python -m venv .venv
@@ -25,7 +28,11 @@ merged and nested cells, blank and image-only documents, encrypted PDFs,
 corrupt documents, unsupported formats, and invalid paths. Schema tests cover
 complete and partial resumes, JSON round trips, date precision and chronology,
 skill types and confidence bounds, independent defaults, and malformed inputs.
-Parser and other service test files remain placeholders for future implementation.
+Skill tests cover cross-profession extraction, aliases, spelling variations,
+ambiguous matches, punctuation, and extending the taxonomy without code changes.
+JD tests cover metadata, sections, requirement levels, experience ranges,
+cross-profession canonical name compatibility, custom taxonomies, and DOCX input.
+Resume parser and other service test files remain placeholders for future work.
 
 ## Extract text
 
@@ -142,4 +149,3 @@ skill extraction and normalization. `data/skills/skill_taxonomy.json` will be
 introduced with those services; it is not populated at this stage. Raw-text,
 unusual-formatting, and parser date-conversion tests will go in
 `tests/test_resume_parser.py` when the parser is implemented.
->>>>>>> 1093124 (start project and finished installed required library)
