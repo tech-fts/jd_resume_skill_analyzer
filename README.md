@@ -1,5 +1,8 @@
 # JD Resume Skill Analyzer
 
+Start with the [Simple Project Guide](GUIDE.md) for setup, NLP/LLM explanations,
+and worked score calculations. This README contains the full reference.
+
 ## Backend API quick start
 
 This project is backend only. It provides JSON endpoints and a CLI.
