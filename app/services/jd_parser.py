@@ -1,7 +1,6 @@
 """Rule-based JD parsing using the same skill service as resume processing."""
 
 import re
-from typing import Protocol
 
 from pydantic import HttpUrl, TypeAdapter, ValidationError
 
@@ -10,14 +9,11 @@ from app.schemas.job import (
     RequirementLevel, SkillRequirementGroup,
 )
 from app.schemas.skill import NormalizedSkill
+from app.services.extraction_contracts import SkillExtractionService
 from app.services.requirement_rules import resolve_requirement_level as _resolve_levels
 from app.services.skill_extractor import SkillExtractor
 from app.services.skill_normalizer import comparison_key
 from app.utils.text_cleaner import clean_text
-
-
-class SkillExtractionService(Protocol):
-    def extract(self, text: str) -> list[NormalizedSkill]: ...
 
 
 _SECTION_GROUPS = {

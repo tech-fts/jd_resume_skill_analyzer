@@ -4,11 +4,11 @@ Initial scaffold for a resume and job description analyzer. Document text
 extraction, validated resume/job schemas, taxonomy-based skill extraction and
 normalization, rule-based job description parsing, skill matching, weighted
 skill scoring, overall match percentages, and explicit skill-gap reports are implemented.
-API, database, resume parser, ranking, and
-application entry-point files are empty placeholders. Broader candidate scoring
-for experience and education is not implemented.
-Skill extraction uses explicit vocabulary matching; no trained NLP model or LLM
-is required by the implemented services.
+Local NLP resume parsing and optional Ollama LLM extraction are implemented.
+`run.py` provides a backend CLI. API, database, ranking, and `app/main.py` remain
+placeholders. Broader candidate scoring for experience and education is not implemented.
+Skill extraction uses explicit vocabulary matching. The default parser runs
+without downloading a trained NLP model or contacting an LLM.
 
 ## Setup and verification
 
@@ -33,7 +33,9 @@ JD tests cover metadata, sections, requirement levels, experience ranges,
 cross-profession canonical name compatibility, custom taxonomies, and DOCX input.
 Matching/scoring tests cover multiple professions, duplicates, missing evidence,
 alternative requirements, custom weights, and DOCX-to-skill-analysis flows.
-The resume parser test file remains a placeholder for future work.
+Resume parsing tests cover source precision, employment/education extraction,
+injectable spaCy entities, optional LLM fallback, evidence validation, provider
+errors, and the document-to-analysis CLI. Model/network calls are mocked.
 
 ## Extract text
 
@@ -61,13 +63,13 @@ reconstruction are outside this stage. PDF reading order depends on its stored
 text layout.
 
 Uploaded and processed documents, `.env`, and local virtual environments are
-ignored by Git. `.env` and `.env.example` are intentionally empty because this
-stage needs no configuration or credentials. `run.py` and `app/main.py` are
-placeholders; there is no running API yet.
+ignored by Git. `.env.example` documents optional parser configuration.
+`run.py` provides a document-analysis CLI; `app/main.py` remains a placeholder,
+so there is no running HTTP API yet.
 
 ## Step 2, Stage 1: validated resume schema
 
-`app/schemas/resume.py` defines the contract the future parser must produce:
+`app/schemas/resume.py` defines the contract produced by the resume parser:
 
 | Model | Responsibility |
 | --- | --- |
@@ -111,8 +113,8 @@ payload = resume.model_dump(mode="json")  # JSON-compatible Python dictionary
 
 Missing personal fields are `None` (JSON `null`), and missing collections are
 empty lists. Blank candidate strings become `None`. An entirely empty
-`ResumeData()` is valid as an output structure; this does not decide whether a
-future parser should accept empty source text. Unknown fields and malformed
+`ResumeData()` is valid as an output structure; the parser rejects empty source
+text. Unknown fields and malformed
 values raise Pydantic `ValidationError`. Email validation checks basic shape
 only, phone numbers retain international formatting, and links require HTTP(S).
 
@@ -145,10 +147,9 @@ Run this stage's tests:
 .venv/bin/python -m pytest tests/test_resume_schema.py -v
 ```
 
-Skill extraction and normalization are now implemented independently of the
-resume parser, as described below. Shared text cleaning is implemented; resume
-parsing remains to be implemented. Raw-text, unusual-formatting, and date-conversion tests
-will go in `tests/test_resume_parser.py` with that implementation.
+Skill extraction and normalization remain independent services shared by the
+resume and JD parsers. Local resume parsing and optional LLM extraction are
+described below and covered in `tests/test_resume_parser.py`.
 
 ## Occupation-independent skill extraction and normalization
 
@@ -458,8 +459,8 @@ Here, the candidate matches three of four required skills and one of two
 preferred skills. Patient Education is extra and earns no score. The same
 interfaces work for financial reporting, mechanical design, marketing,
 teaching, programming, and other configured skills. Building this `ResumeData`
-supplies only its skill records; automatic personal/work-history parsing remains
-pending.
+supplies only its skill records; use `ResumeParser` to parse personal details,
+work history, and education from document text.
 
 `SkillMatchResult` exposes `matched_required`, `missing_required`,
 `matched_preferred`, `missing_preferred`, `unspecified`, `not_required`,
@@ -588,4 +589,148 @@ scoring and candidate ranking remain future work.
 
 ```bash
 .venv/bin/python -m pytest tests/test_scoring_engine.py tests/test_skill_gap_analyzer.py tests/test_analysis_schema.py -q
+```
+
+## NLP resume parsing and optional LLM extraction
+
+The backend now supports this flow:
+
+```text
+PDF/DOCX/TXT -> text cleanup -> local NLP resume extraction
+                               -> optional LLM extraction for unresolved fields
+                               -> source evidence and schema validation
+                               -> shared taxonomy skill extraction
+                               -> existing matching, scoring, and gap reporting
+```
+
+Run locally with no model downloads or LLM server:
+
+```bash
+source .venv/bin/activate
+python run.py --resume /path/to/resume.pdf --job /path/to/job.docx
+```
+
+The CLI accepts PDF, DOCX, and UTF-8 TXT files. It prints JSON with `parsing`
+(structured resume, warnings, unresolved fields, LLM status and evidence) and,
+when `--job` is supplied, `analysis`. Omit `--job` to parse a resume only.
+Existing PDF/DOCX limitations, including no OCR, still apply. This is a backend
+CLI; HTTP API endpoints and database persistence remain unimplemented.
+
+For Python callers:
+
+```python
+from app.services.file_extractor import extract_text
+from app.services.parser_factory import create_resume_parser
+from app.services.jd_parser import JDParser
+from app.services.analysis_service import analyze_skills
+
+parser = create_resume_parser()  # Reads environment configuration once.
+report = parser.parse_with_report(extract_text("data/uploads/resumes/resume.pdf"))
+job = JDParser().parse(extract_text("data/uploads/job_descriptions/job.docx"))
+analysis = analyze_skills(report.resume, job)
+print(report.model_dump_json(indent=2))
+print(analysis.model_dump_json(indent=2))
+```
+
+`ResumeParser.parse(text)` returns the existing `ResumeData` contract.
+`parse_with_report(text)` returns provenance and diagnostics as well. Constructing
+`ResumeParser()` directly always uses its explicit constructor arguments; use
+`create_resume_parser()` when you want environment settings applied.
+
+The local extractor recognizes English section headings; labeled candidate
+details; contact-header email/phone; explicit `role at employer | date - date`
+and multiline role/employer/date entries; degrees; certifications; projects;
+languages; and links. Dates preserve year, month, or day precision. Relative and
+ambiguous numeric dates are rejected rather than assigned an arbitrary date.
+Current jobs use `is_current=true` and no end date. The shared skill extractor
+populates canonical skills and per-role technologies.
+
+By default spaCy uses a blank English pipeline, so trained NER is **not active**.
+Explicit name labels are preferred, and a first-line name heuristic is flagged
+for review. To enable a trained English NER pipeline, install and configure it:
+
+```bash
+python -m spacy download en_core_web_sm
+export SPACY_MODEL=en_core_web_sm
+```
+
+An explicitly configured missing model causes a startup error. Nothing silently
+downloads models. spaCy entities are used for names in the contact header, not
+to assign employer or reference names to the candidate. See the official
+[spaCy model setup](https://spacy.io/usage/models/).
+
+For optional local LLM extraction, run an Ollama server and install a model that
+supports structured output, then set its actual installed model name:
+
+```bash
+export RESUME_LLM_MODE=fallback
+export OLLAMA_MODEL=your-installed-model
+export OLLAMA_BASE_URL=http://localhost:11434
+python run.py --resume /path/to/resume.pdf --job /path/to/job.docx
+```
+
+`your-installed-model` is a placeholder, not a model installed by this project.
+Use `ollama list` to inspect models already installed on your server. The adapter
+uses Ollama's `/api/chat` endpoint with a JSON schema, `stream=false`, and
+temperature zero. See [Ollama structured outputs](https://ollama.com/blog/structured-outputs).
+The adapter does not install or start Ollama, download weights, or send documents
+to a hosted service by default. Changing the configured URL changes the server
+that receives the document.
+
+| Setting | Default | Behavior |
+| --- | --- | --- |
+| `SPACY_MODEL` | unset | Blank English pipeline and local rules |
+| `RESUME_LLM_MODE` | `disabled` | `disabled`, `fallback`, or `always` |
+| `OLLAMA_MODEL` | unset | Required when LLM mode is enabled |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Operator-configured server |
+| `LLM_TIMEOUT` | `60` | Request timeout in seconds, maximum 300 |
+| `LLM_MAX_INPUT_CHARS` | `100000` | Reject oversized LLM input without truncating |
+
+`.env.example` documents these variables. Settings read the shell environment;
+`.env` files are not loaded automatically. `fallback` calls the LLM only when a
+candidate name is missing or a present work/education section produced no
+structured records. `always` requests enrichment for every resume. The merge
+fills missing candidate fields and empty work/education lists; it preserves
+existing local records, so partially parsed lists still need review. Other
+resume lists are combined without duplicate text entries. Historical local
+warnings remain visible even when the LLM resolves an unresolved field.
+
+The LLM receives instructions separately from document content, returns schema
+validated data, and must provide source quotes for each populated top-level
+resume field. Quotes are checked against the source. It cannot supply canonical
+skills or confidence scores, and proposed skill labels must occur literally in
+the source. Canonical skills are always extracted through the existing shared
+taxonomy. Transport errors, malformed JSON, invalid dates, unsupported evidence,
+and oversized input retain local results with a warning. No response bodies or
+resume content are included in those warnings.
+
+Evidence checks confirm quote presence, **not that each fact is correctly
+interpreted or attributed**. The extractor has not been benchmarked on a labeled
+resume corpus. General NER, first-line names, multiline employment layout,
+partial records, negated skill mentions, and the finite English starter taxonomy
+remain limitations. LLM output and numeric skill scores do not verify credentials
+or overall candidate suitability. Existing job parsing remains rule based;
+the LLM adapter currently handles resumes only.
+
+SOLID/DRY boundaries:
+
+| Component | Responsibility |
+| --- | --- |
+| `extraction_contracts.py` | Shared small NLP and skill extractor protocols |
+| `nlp_resume_extractor.py` | Local spaCy and resume section rules |
+| `resume_dates.py` | Shared explicit-date normalization |
+| `llm_extractor.py` | Provider-independent LLM contract and evidence checks |
+| `ollama_extractor.py` | Structured-output requests and HTTP transport |
+| `resume_parser.py` | Orchestration, conservative merging, shared skill extraction |
+| `parser_factory.py` | Dependency composition from validated settings |
+
+Providers and NLP pipelines can be replaced without changing matching/scoring.
+No duplicate skill vocabulary or LLM scoring formula is introduced. Tests inject
+model responses and transports, so they need no Ollama service, API credentials,
+or trained spaCy model. Live model quality and service connectivity require a
+separate run against your configured server.
+
+```bash
+python -m pytest tests/test_resume_parser.py tests/test_llm_extractor.py -q
+python -m pytest -q
 ```
