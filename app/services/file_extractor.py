@@ -1,6 +1,7 @@
-"""Extract embedded text from local PDF and DOCX documents, without OCR or NLP."""
+"""Extract PDF/DOCX text, with optional OCR for PDF pages without text."""
 
 from pathlib import Path
+from typing import Protocol
 
 from docx import Document
 from docx.table import Table
@@ -16,12 +17,18 @@ class UnsupportedFileTypeError(ValueError):
     """The document's extension is not supported."""
 
 
-def extract_text(file_path: str | Path) -> str:
+class PageOCR(Protocol):
+    max_pages: int
+
+    def extract_page(self, path: Path, page_index: int) -> str: ...
+
+
+def extract_text(file_path: str | Path, *, ocr: PageOCR | None = None) -> str:
     """Read PDF pages or DOCX body paragraphs and tables in document order.
 
     Extensions are case insensitive. Blank documents and image-only PDFs
-    return an empty string; OCR, headers, footers, and text boxes are outside
-    this extractor's scope. PDF text follows the order supplied by pypdf,
+    return an empty string unless an OCR service supplies text. DOCX headers,
+    footers, and text boxes are outside scope. PDF text follows pypdf's order,
     which may differ from visual reading order for complex layouts.
 
     Raises FileNotFoundError for missing paths, IsADirectoryError for
@@ -42,7 +49,7 @@ def extract_text(file_path: str | Path) -> str:
 
     try:
         if extension == ".pdf":
-            return _extract_pdf(path)
+            return _extract_pdf(path, ocr=ocr)
         return _extract_docx(path)
     except FileExtractionError:
         raise
@@ -52,14 +59,24 @@ def extract_text(file_path: str | Path) -> str:
         raise FileExtractionError(f"Could not extract text from {path.name}") from exc
 
 
-def _extract_pdf(path: Path) -> str:
+def _extract_pdf(path: Path, *, ocr: PageOCR | None = None) -> str:
     with path.open("rb") as stream:
         reader = PdfReader(stream)
         if reader.is_encrypted:
             raise FileExtractionError("Encrypted PDFs are not supported")
-        return "\n\n".join(
-            text for page in reader.pages if (text := (page.extract_text() or "").strip())
-        )
+        if len(reader.pages) > (ocr.max_pages if ocr else 100):
+            raise FileExtractionError("PDF exceeds the page limit (30 with OCR, 100 without OCR).")
+        pages = []
+        for index, page in enumerate(reader.pages):
+            text = (page.extract_text() or "").strip()
+            if not text and ocr is not None:
+                try:
+                    text = ocr.extract_page(path, index)
+                except (ValueError, RuntimeError) as exc:
+                    raise FileExtractionError(str(exc)) from exc
+            if text:
+                pages.append(text)
+        return "\n\n".join(pages)
 
 
 def _extract_docx(path: Path) -> str:
