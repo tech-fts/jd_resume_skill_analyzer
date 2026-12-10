@@ -58,6 +58,11 @@ class ExperienceRequirement(SchemaModel):
         return self
 
 
+class EducationRequirement(SchemaModel):
+    requirement_level: RequirementLevel = "unspecified"
+    evidence: NonEmptyText
+
+
 class JobData(SchemaModel):
     job: JobInfo = Field(default_factory=JobInfo)
     summary: NonEmptyText | None = None
@@ -65,6 +70,7 @@ class JobData(SchemaModel):
     requirements: list[NonEmptyText] = Field(default_factory=list)
     preferred_qualifications: list[NonEmptyText] = Field(default_factory=list)
     education_requirements: list[NonEmptyText] = Field(default_factory=list)
+    education_requirement_details: list[EducationRequirement] = Field(default_factory=list)
     experience_requirements: list[ExperienceRequirement] = Field(default_factory=list)
     normalized_skills: list[JobSkillRequirement] = Field(default_factory=list)
     skill_requirement_groups: list[SkillRequirementGroup] = Field(default_factory=list)

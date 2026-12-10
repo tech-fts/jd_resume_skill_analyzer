@@ -9,6 +9,7 @@ from spacy.language import Language
 from app.schemas.parsing import ResumeParseResult
 from app.schemas.resume import CandidateInfo, Education, ResumeData, WorkExperience
 from app.services.resume_dates import CURRENT, DATE_RANGE, normalize_resume_date
+from app.services.extraction_contracts import unresolved_fields
 from app.utils.text_cleaner import clean_text
 
 
@@ -30,6 +31,10 @@ _DEGREE = re.compile(r"\b(?:BSc|MSc|BEng|MEng|BA|BS|MS|MA|MBA|Ph\.?D|bachelor\w*
 _INSTITUTION = re.compile(r"\b(?:university|college|institute|school|polytechnic)\b", re.I)
 _LABELS = {"name": "full_name", "full name": "full_name", "location": "location",
            "title": "professional_title", "professional title": "professional_title"}
+_ROLE_WORDS = re.compile(
+    r"\b(?:engineer|developer|manager|analyst|designer|nurse|accountant|teacher|"
+    r"consultant|specialist|technician|director|officer|intern|student|resume|cv|"
+    r"curriculum|vitae|contact|profile|portfolio)\b", re.I)
 
 
 def _sections(text: str) -> dict[str, list[str]]:
@@ -157,12 +162,14 @@ class SpacyResumeExtractor:
         if "full_name" not in candidate and person:
             candidate["full_name"] = person
         elif "full_name" not in candidate and header:
-            first = header[0]
-            words = first.split()
-            if (2 <= len(words) <= 5 and all(word.replace("-", "").replace("'", "").isalpha() for word in words)
-                    and not _DEGREE.search(first) and first.casefold() not in {"curriculum vitae", "professional resume"}):
-                candidate["full_name"] = first
-                warnings.append("Candidate name uses a first-line heuristic; review it.")
+            for line in header[:5]:
+                words = line.split()
+                if (2 <= len(words) <= 5
+                        and all(word.replace("-", "").replace("'", "").isalpha() for word in words)
+                        and not _DEGREE.search(line) and not _ROLE_WORDS.search(line)):
+                    candidate["full_name"] = line
+                    warnings.append("Candidate name uses a first-line heuristic; review it.")
+                    break
         email = _EMAIL.search(header_text)
         if email:
             candidate["email"] = email.group()
@@ -194,11 +201,10 @@ class SpacyResumeExtractor:
                 continue
             if link not in resume.links:
                 resume.links.append(link)
-        unresolved = []
-        if resume.candidate.full_name is None:
-            unresolved.append("candidate")
-        if sections.get("experience") and not resume.work_experience:
-            unresolved.append("work_experience")
-        if sections.get("education") and not resume.education:
-            unresolved.append("education")
+        expected = ["candidate"]
+        if sections.get("experience"):
+            expected.append("work_experience")
+        if sections.get("education"):
+            expected.append("education")
+        unresolved = unresolved_fields(resume, expected)
         return ResumeParseResult(resume=resume, warnings=warnings, unresolved_fields=unresolved)

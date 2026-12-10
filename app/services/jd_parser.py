@@ -5,7 +5,7 @@ import re
 from pydantic import HttpUrl, TypeAdapter, ValidationError
 
 from app.schemas.job import (
-    ExperienceRequirement, JobData, JobInfo, JobSkillRequirement,
+    EducationRequirement, ExperienceRequirement, JobData, JobInfo, JobSkillRequirement,
     RequirementLevel, SkillRequirementGroup,
 )
 from app.schemas.skill import NormalizedSkill
@@ -122,6 +122,8 @@ def _clauses(text: str) -> list[str]:
 
 
 def _requirement_level(text: str, section: str) -> RequirementLevel:
+    if re.search(r"\bnot\s+(?:preferred|desirable|a plus)\b", text, re.I):
+        return "unspecified"
     if re.search(r"\b(?:must|should|shall)\s+not\b", text, re.I):
         return "unspecified"  # Prohibition is not a positive skill requirement.
     if _NOT_REQUIRED.search(text):
@@ -219,6 +221,8 @@ class JDParser:
                 level = _requirement_level(clause, section)
                 skills = self.skill_extractor.extract(clause)
                 contextual_evidence = f"{section}: {clause}"
+                if skills and level == "unspecified" and section == "skills":
+                    output.parsing_notes.append("Skill priority is not stated; excluded from weighted score: " + clause)
                 if skills:
                     has_or = bool(re.search(r"\bor\b", clause, re.I))
                     has_alternatives = has_alternatives or has_or
@@ -245,6 +249,14 @@ class JDParser:
                         evidence.append(contextual_evidence)
                 if _EDUCATION.search(clause) and clause not in output.education_requirements:
                     output.education_requirements.append(clause)
+                if _EDUCATION.search(clause):
+                    education_level = level
+                    if (section == "education" and level == "unspecified"
+                            and not _LEVEL_CUE.search(clause)
+                            and not re.search(r"\bnot\b", clause, re.I)):
+                        education_level = "required"
+                    output.education_requirement_details.append(EducationRequirement(
+                        requirement_level=education_level, evidence=clause))
                 if any(skill.skill_type == "certification" for skill in skills) and clause not in output.certifications:
                     output.certifications.append(clause)
                 for requirement in _experience(clause, level):

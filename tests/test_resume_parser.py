@@ -205,7 +205,8 @@ def test_llm_fallback_structures_unparsed_experience_and_education():
     report = ResumeParser(llm_extractor=llm, llm_mode="fallback").parse_with_report(
         f"Name: Jane Doe\nExperience\n{work}\nEducation\n{education}")
     assert report.llm_used
-    assert report.unresolved_fields == []
+    # The institution is now known, but no degree was stated by either source.
+    assert report.unresolved_fields == ["education"]
     assert report.resume.work_experience[0].company == "Example Hospital"
     assert report.resume.work_experience[0].start_date == "2020-01"
     assert report.resume.education[0].graduation_year == 2019
