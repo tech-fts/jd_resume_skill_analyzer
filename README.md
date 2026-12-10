@@ -838,20 +838,100 @@ downloads models. spaCy entities are used for names in the contact header, not
 to assign employer or reference names to the candidate. See the official
 [spaCy model setup](https://spacy.io/usage/models/).
 
-For optional local LLM extraction, run an Ollama server and install a model that
-supports structured output, then set its actual installed model name:
+### Ollama installation and small-model setup
+
+Ollama is optional. The project works with local NLP rules when LLM mode is
+disabled. To enable LLM extraction, you need the Ollama server, a downloaded
+model, and exported project settings. `pip install -r requirements.txt` installs
+the Python dependencies; it does not install Ollama or model weights. The
+project uses Python's `urllib` HTTP client, so the `ollama` Python package is not
+needed.
+
+First install the project dependencies from the project root:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Install Ollama on Linux using its [official installer](https://ollama.com/download/linux):
+
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+ollama --version
+```
+
+Internet access is needed for installation and model downloads. On Linux with
+systemd, check whether the installer has already started the service:
+
+```bash
+systemctl status ollama --no-pager
+```
+
+If the service exists but is stopped, start it with `sudo systemctl start ollama`.
+If there is no service, run `ollama serve` in a separate terminal and leave it
+running. Use one server on port 11434; an "address already in use" message usually
+means a server is already running. See the [Linux setup guide](https://docs.ollama.com/linux).
+
+Download one small model:
+
+| Model | Approximate download | Suggested use |
+| --- | --- | --- |
+| `qwen2.5:1.5b` | 986 MB | Starting option for this project's resume extraction |
+| `qwen2.5:0.5b` | 398 MB | Smaller option when memory is limited |
+
+Download sizes come from the [Ollama model tags](https://ollama.com/library/qwen2.5/tags).
+They are not RAM requirements. Runtime memory also depends on context length,
+parallel requests, and other running programs. These models have not been
+benchmarked against this project's full extraction schema; check their output
+against sample resumes.
+
+```bash
+ollama pull qwen2.5:1.5b
+ollama list
+```
+
+In the terminal where you will run the backend, configure the installed model:
 
 ```bash
 export RESUME_LLM_MODE=fallback
-export OLLAMA_MODEL=your-installed-model
+export OLLAMA_MODEL=qwen2.5:1.5b
 export OLLAMA_BASE_URL=http://localhost:11434
-python run.py --resume /path/to/resume.pdf --job /path/to/job.docx
+export LLM_TIMEOUT=180
 ```
 
-`your-installed-model` is a placeholder, not a model installed by this project.
-Use `ollama list` to inspect models already installed on your server. The adapter
-uses Ollama's `/api/chat` endpoint with a JSON schema, `stream=false`, and
-temperature zero. See [Ollama structured outputs](https://ollama.com/blog/structured-outputs).
+`LLM_TIMEOUT=180` allows more time for CPU inference; the application's default
+is 60 seconds and its maximum is 300. To use the smaller model instead:
+
+```bash
+ollama pull qwen2.5:0.5b
+export OLLAMA_MODEL=qwen2.5:0.5b
+```
+
+Check that the server responds, then run the CLI with your actual document paths:
+
+```bash
+curl --fail http://localhost:11434/api/tags
+python run.py --resume /path/to/resume.pdf --job /path/to/job.docx --full
+```
+
+The result includes `parsing.llm_used`, `warnings`, and `unresolved_fields`.
+In `fallback` mode the model is called only when local results need review. For
+a deliberate live extraction check, set `RESUME_LLM_MODE=always`, rerun the CLI,
+and inspect `llm_used` and the warnings. Restore `fallback` afterwards. A healthy
+server or an installed model alone does not prove that extraction passed schema
+and evidence validation.
+
+For the HTTP API, keep these exports in the same shell, set `ANALYZER_API_KEYS`
+as shown in the backend quick start, and start or restart the backend:
+
+```bash
+uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+The adapter uses Ollama's `/api/chat` endpoint with a JSON schema, `stream=false`,
+and temperature zero. See [Ollama structured outputs](https://ollama.com/blog/structured-outputs).
 The adapter does not install or start Ollama, download weights, or send documents
 to a hosted service by default. Changing the configured URL changes the server
 that receives the document.
