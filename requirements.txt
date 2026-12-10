@@ -11,6 +11,9 @@ PyYAML>=6,<7
 # Data validation
 pydantic>=2,<3
 
+# SQLite persistence
+SQLAlchemy>=2,<3
+
 # Optional PDF OCR; also requires the system Tesseract executable
 pypdfium2>=4,<6
 pytesseract>=0.3.13,<1
