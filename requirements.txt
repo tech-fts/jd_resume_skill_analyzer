@@ -11,8 +11,11 @@ PyYAML>=6,<7
 # Data validation
 pydantic>=2,<3
 
-# SQLite persistence
+# Backend API and SQLite persistence
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
 SQLAlchemy>=2,<3
+python-multipart>=0.0.18,<1
 
 # Optional PDF OCR; also requires the system Tesseract executable
 pypdfium2>=4,<6
@@ -21,3 +24,4 @@ pytesseract>=0.3.13,<1
 # Testing
 pytest>=8,<10
 reportlab>=4,<5
+httpx>=0.27,<1
