@@ -1,0 +1,62 @@
+{
+  "source": "synthetic",
+  "documents": [
+    {
+      "id": "developer-resume",
+      "kind": "resume",
+      "text": "Software Engineer\nJane Doe\njane@example.com\nSkills: Python, JS, SQL\nExperience\nDeveloper at Example | 2020 - Present\n- Built Python services\nEducation\nBSc in Computer Science | Example University | 2019",
+      "skills": ["Python", "JavaScript", "SQL"],
+      "fields": {"candidate.full_name": "Jane Doe", "candidate.email": "jane@example.com"}
+    },
+    {
+      "id": "negative-skills",
+      "kind": "resume",
+      "text": "Name: Aye Chan\nSkills: No experience with Python or Docker. Experienced with SQL.",
+      "skills": ["SQL"],
+      "fields": {"candidate.full_name": "Aye Chan"}
+    },
+    {
+      "id": "mechanical-resume",
+      "kind": "resume",
+      "text": "Name: Lin Htet\nSkills: Solid Works, Auto CAD, HVAC",
+      "skills": ["SOLIDWORKS", "AutoCAD", "HVAC"],
+      "fields": {"candidate.full_name": "Lin Htet"}
+    },
+    {
+      "id": "nursing-resume",
+      "kind": "resume",
+      "text": "Name: May Thu\nSkills: Wound Care, EHR, BLS",
+      "skills": ["Wound Care", "Electronic Health Records", "Basic Life Support"],
+      "fields": {"candidate.full_name": "May Thu"}
+    },
+    {
+      "id": "developer-job",
+      "kind": "job",
+      "text": "Job Title: Backend Developer\nRequirements: Python, SQL\nPreferred: Docker",
+      "skills": ["Python", "SQL", "Docker"],
+      "fields": {"job.job_title": "Backend Developer"},
+      "priorities": {"Python": "required", "SQL": "required", "Docker": "preferred"}
+    },
+    {
+      "id": "generic-skills-job",
+      "kind": "job",
+      "text": "Skills: Python, SQL",
+      "skills": ["Python", "SQL"],
+      "priorities": {"Python": "unspecified", "SQL": "unspecified"}
+    },
+    {
+      "id": "negative-preference-job",
+      "kind": "job",
+      "text": "Requirements: Python is not preferred; SQL required; Docker not required",
+      "skills": ["Python", "SQL", "Docker"],
+      "priorities": {"Python": "unspecified", "SQL": "required", "Docker": "not_required"}
+    },
+    {
+      "id": "no-candidate-in-references",
+      "kind": "resume",
+      "text": "Skills: Python\nReferences:\nJane Doe\njane@example.com",
+      "skills": ["Python"],
+      "fields": {"candidate.full_name": null, "candidate.email": null}
+    }
+  ]
+}
