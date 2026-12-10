@@ -847,6 +847,20 @@ the Python dependencies; it does not install Ollama or model weights. The
 project uses Python's `urllib` HTTP client, so the `ollama` Python package is not
 needed.
 
+For this project, use `qwen2.5:0.5b`. From the project root, run:
+
+```bash
+bash scripts/setup_ollama.sh
+```
+
+The script installs Ollama if it is missing and downloads `qwen2.5:0.5b`. It may
+ask for sudo access during the official installation. An existing local server
+is reused; otherwise the script starts a temporary server and stops that server
+when the script exits. To use the backend afterwards, keep the Ollama service
+running or run `ollama serve` in another terminal. The printed exports must be
+run in your backend shell; running a script cannot export settings to its parent
+shell. This setup script does not install the Python project dependencies.
+
 First install the project dependencies from the project root:
 
 ```bash
@@ -878,8 +892,8 @@ Download one small model:
 
 | Model | Approximate download | Suggested use |
 | --- | --- | --- |
-| `qwen2.5:1.5b` | 986 MB | Starting option for this project's resume extraction |
-| `qwen2.5:0.5b` | 398 MB | Smaller option when memory is limited |
+| `qwen2.5:0.5b` | 398 MB | This project's small-model setup option |
+| `qwen2.5:1.5b` | 986 MB | Larger alternative to evaluate if memory allows |
 
 Download sizes come from the [Ollama model tags](https://ollama.com/library/qwen2.5/tags).
 They are not RAM requirements. Runtime memory also depends on context length,
@@ -888,7 +902,7 @@ benchmarked against this project's full extraction schema; check their output
 against sample resumes.
 
 ```bash
-ollama pull qwen2.5:1.5b
+ollama pull qwen2.5:0.5b
 ollama list
 ```
 
@@ -896,17 +910,17 @@ In the terminal where you will run the backend, configure the installed model:
 
 ```bash
 export RESUME_LLM_MODE=fallback
-export OLLAMA_MODEL=qwen2.5:1.5b
+export OLLAMA_MODEL=qwen2.5:0.5b
 export OLLAMA_BASE_URL=http://localhost:11434
 export LLM_TIMEOUT=180
 ```
 
 `LLM_TIMEOUT=180` allows more time for CPU inference; the application's default
-is 60 seconds and its maximum is 300. To use the smaller model instead:
+is 60 seconds and its maximum is 300. To try the larger model instead:
 
 ```bash
-ollama pull qwen2.5:0.5b
-export OLLAMA_MODEL=qwen2.5:0.5b
+ollama pull qwen2.5:1.5b
+export OLLAMA_MODEL=qwen2.5:1.5b
 ```
 
 Check that the server responds, then run the CLI with your actual document paths:
