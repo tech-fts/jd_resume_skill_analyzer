@@ -65,6 +65,8 @@ Apply: https://example.com/careers.
 
 
 @pytest.mark.parametrize("resume_text,jd_text,expected", [
+    ("JS and Postgres", "Required: JavaScript and PostgreSQL",
+     {"JavaScript", "PostgreSQL"}),
     ("Python, FastAPI and Postgre SQL", "Required: Python, FastAPI, PostgreSQL",
      {"Python", "FastAPI", "PostgreSQL"}),
     ("Solid Works and Auto CAD", "Required Skills: SOLIDWORKS and AutoCAD",

@@ -3,13 +3,14 @@
 import json
 import re
 import unicodedata
+from collections.abc import Iterable
 from pathlib import Path
 
 from pydantic import Field, model_validator
 from rapidfuzz.fuzz import ratio
 
 from app.schemas.common import NonEmptyText, SchemaModel
-from app.schemas.skill import NormalizedSkill, SkillType
+from app.schemas.skill import NormalizedSkill, SkillNormalizationResult, SkillType
 
 
 DEFAULT_TAXONOMY_PATH = Path(__file__).resolve().parents[2] / "data/skills/skill_taxonomy.json"
@@ -106,6 +107,8 @@ class SkillNormalizer:
         self, name: str, *, category: str | None = None,
         context: str | None = None, allow_fuzzy: bool = True,
     ) -> NormalizedSkill | None:
+        if not isinstance(name, str):
+            raise TypeError("skill name must be a string")
         key = comparison_key(name)
         if not key:
             return None
@@ -145,8 +148,45 @@ class SkillNormalizer:
         score, skill = ranked[0]
         return self._result(name, skill, score / 100, "fuzzy")
 
+    def normalize_many(
+        self, names: Iterable[str], *, category: str | None = None,
+        context: str | None = None, allow_fuzzy: bool = True,
+    ) -> SkillNormalizationResult:
+        """Normalize isolated labels, retaining first accepted mention order.
+
+        Blank labels are ignored. Accepted results are deduplicated by canonical
+        name, and unresolved labels by comparison key. Unknown/ambiguous labels
+        are retained for review rather than assigned a guessed canonical name.
+        Context and category apply to the whole batch; use normalize() when
+        each label needs its own local context (as in the text extractor).
+        """
+        if isinstance(names, (str, bytes)):
+            raise TypeError("skills must be an iterable of skill names, not one string")
+        result = SkillNormalizationResult()
+        accepted = set()
+        unmatched = set()
+        for name in names:
+            match = self.normalize(name, category=category, context=context, allow_fuzzy=allow_fuzzy)
+            key = comparison_key(name)
+            if not key:
+                continue
+            if match is None:
+                if key not in unmatched:
+                    unmatched.add(key)
+                    result.unmatched_skills.append(name.strip())
+            elif comparison_key(match.normalized_name) not in accepted:
+                accepted.add(comparison_key(match.normalized_name))
+                result.normalized_skills.append(match)
+        return result
+
 
 def normalize_skill(name: str, *, taxonomy_path: str | Path = DEFAULT_TAXONOMY_PATH,
                     **options) -> NormalizedSkill | None:
     """Convenience API. Reuse SkillNormalizer for batches to avoid reloading JSON."""
     return SkillNormalizer(taxonomy_path).normalize(name, **options)
+
+
+def normalize_skills(names: Iterable[str], *, taxonomy_path: str | Path = DEFAULT_TAXONOMY_PATH,
+                     **options) -> SkillNormalizationResult:
+    """Normalize a list of labels using the shared taxonomy and batch rules."""
+    return SkillNormalizer(taxonomy_path).normalize_many(names, **options)
