@@ -1,12 +1,192 @@
 # JD Resume Skill Analyzer
 
-Initial scaffold for a resume and job description analyzer. Document text
+## Backend API quick start
+
+This project is backend only. It provides JSON endpoints and a CLI.
+
+```bash
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+export ANALYZER_API_KEYS="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+Keep that key in the same shell for the curl examples. All data endpoints require
+`Authorization: Bearer <key>`. `/health`, `/docs`, and `/openapi.json` are public;
+they do not return saved documents. `/docs` is the generated API reference.
+There is no web frontend. API startup requires at least one key of 24 or more
+characters. CLI parsing does not need an API key or database.
+
+```bash
+curl http://127.0.0.1:8000/health
+curl -H "Authorization: Bearer $ANALYZER_API_KEYS" \
+  -F "file=@/path/to/resume.pdf" http://127.0.0.1:8000/resumes/upload
+curl -H "Authorization: Bearer $ANALYZER_API_KEYS" \
+  -F "file=@/path/to/job.docx" http://127.0.0.1:8000/jobs/upload
+```
+
+Copy the returned ids into the next request:
+
+```bash
+curl -H "Authorization: Bearer $ANALYZER_API_KEYS" \
+  -H 'Content-Type: application/json' \
+  -d '{"resume_id":"RESUME_ID","job_id":"JOB_ID"}' \
+  http://127.0.0.1:8000/analyses
+```
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /resumes`, `POST /jobs` | Parse and save JSON `{"text":"..."}` |
+| `POST /resumes/upload`, `POST /jobs/upload` | Parse and save PDF, DOCX, or TXT; multipart field `file` |
+| `GET /resumes`, `GET /jobs`, `GET /analyses` | List saved records; `limit=1..100`, `offset>=0` |
+| `GET /resumes/{id}`, `GET /jobs/{id}`, `GET /analyses/{id}` | Read a saved record |
+| `DELETE /resumes/{id}`, `DELETE /jobs/{id}`, `DELETE /analyses/{id}` | Delete a record |
+| `POST /analyses` | Save a candidate report for `resume_id` and `job_id` |
+| `POST /analyses/rank` | Rank `resume_ids` against one `job_id`; at most 100 unique ids |
+| `GET /dashboard` | Return resume, job, and analysis counts for the key |
+| `GET /health` | Health check |
+
+Analysis and ranking requests accept optional `as_of: "YYYY-MM-DD"` to make
+current-job calculations repeatable. Ranking returns reports without saving
+them; use `POST /analyses` to save an individual report. Equal scores share a
+rank; unavailable scores have `rank: null` and appear last. Id order breaks ties
+for display only.
+
+SQLite defaults to `data/analyzer.db`. Tables are created on startup; the database
+file is ignored by Git. Only parsed JSON is retained, not the original uploads.
+Deleting a resume or job also deletes its saved analyses. Restarting the server
+preserves records. This initial schema uses `create_all`; future schema changes
+will need an explicit migration.
+
+API keys are a simple service-access mechanism, not user accounts or login
+sessions. Multiple comma-separated keys in `ANALYZER_API_KEYS` have separate
+records. A key's SHA-256 digest identifies its records; the raw key is not stored
+in SQLite. Removing or replacing a key removes access to its records unless the
+original key is restored. Use a single persistent key for a university demo.
+
+| Environment variable | Default |
+| --- | --- |
+| `ANALYZER_API_KEYS` | Required; no default |
+| `ANALYZER_DATABASE_PATH` | `data/analyzer.db` |
+| `ANALYZER_MAX_UPLOAD_BYTES` | `10485760` (10 MiB per file) |
+| `ANALYZER_MAX_TEXT_CHARS` | `100000` |
+| `ANALYZER_OCR_ENABLED` | `false` |
+
+Requests are bounded before JSON/multipart parsing. Each uploaded file is also
+checked against its file limit, and extracted text against its character limit.
+Invalid documents return a short error without returning their contents.
+
+## Candidate checks and ranking
+
+`analyze_skills()` retains the existing skill-only result. `analyze_candidate()`
+adds experience, education, an overall score, and the effective weights. The API
+uses candidate reports. To request them through the CLI:
+
+```bash
+python run.py --resume resume.pdf --job job.docx --full
+```
+
+The overall weights are skills 70%, experience 20%, education 10%. Only available
+dimensions contribute, and their weights are normalized. For example, if no
+clear education or experience requirement exists, skills receive 100% weight.
+Read the effective weights and unknown checks alongside any ranking: candidates
+with missing information may have different available dimensions.
+
+Experience checks use required numeric minimums and dated employment. Overlapping
+jobs count once. Partial dates produce lower and upper duration bounds. Missing
+dates or an uncertain boundary produce `unknown` unless the known lower bound
+already proves the minimum. A specific requirement such as experience with a
+tool is not proved by total employment. Upper year bounds are not automatic
+rejection rules.
+
+Education checks compare explicit diploma/associate, bachelor, master, and
+doctorate levels. A stated field must match exactly after case/spacing cleanup.
+Unclear degrees, alternatives, equivalent experience, and missing information
+produce `unknown`. These rules do not verify graduation or credentials.
+Each dimension scores the percentage of its checks met only when all its checks
+are known; otherwise it is unavailable. These are transparent project rules,
+not a validated hiring assessment.
+
+Resume skill extraction now excludes common explicit denials such as "no
+experience with Python". It does not solve arbitrary English negation. Candidate
+name guesses exclude common role words and can use a later contact-header line.
+LLM fallback also reviews heuristic names and missing key work/education details.
+Only uniquely matching records are enriched; existing explicit local facts stay.
+Generic JD `Skills` priorities stay unspecified with a review note. The project
+does not silently turn them into mandatory requirements to force a score.
+When no required/preferred skills exist, candidate reports may use unweighted
+coverage of unspecified skill mentions. `skill_score_basis` explicitly says
+`unweighted_mentions`, and `unweighted_skill_coverage` gives the counts. The
+original weighted skill score remains unavailable. Conflicting priorities and
+complex alternatives block this fallback and need human review.
+
+## Optional scanned-PDF OCR
+
+Python OCR dependencies are included in `requirements.txt`. Install the system
+Tesseract engine separately. On Debian/Kali/Ubuntu:
+
+```bash
+sudo apt-get install tesseract-ocr
+python run.py --resume scan.pdf --job job.docx --ocr
+```
+
+For API uploads, set `ANALYZER_OCR_ENABLED=true` before starting the server.
+Only PDF pages without embedded text are rendered and OCRed. English OCR uses
+144 DPI, at most 30 PDF pages, a 24-megapixel rendered-page limit, and a 30-second
+Tesseract timeout per page. Normal extraction allows at most 100 PDF pages.
+Poppler is not needed; rendering uses PDFium. Missing Tesseract produces an error
+when OCR is needed. OCR does not reconstruct complex layouts or read handwriting
+reliably. The OCR flag does not repair a page whose embedded text is present but
+garbled.
+
+## Evaluate labeled documents
+
+```bash
+python evaluate.py --dataset data/evaluation/synthetic.json
+```
+
+The included eight examples are **synthetic regression samples**. They are not
+an accuracy benchmark on real resumes. The command reports micro skill precision,
+recall, and F1; exact labeled field accuracy; and job-skill priority accuracy.
+Undefined metrics are `null`. Failed document ids and skill/field differences
+remain visible. Unlabeled fields do not contribute to accuracy.
+
+For real evaluation, create a JSON manifest with `source: "real"` and manually
+annotate documents you have permission to use:
+
+```json
+{
+  "source": "real",
+  "documents": [
+    {
+      "id": "resume-001",
+      "kind": "resume",
+      "path": "resumes/resume-001.pdf",
+      "skills": ["Python", "SQL"],
+      "fields": {"candidate.full_name": "Jane Doe"}
+    }
+  ]
+}
+```
+
+Paths are relative to the manifest. `kind` is `resume` or `job`; use exactly one
+of `path` or inline `text`. Skill labels must use taxonomy canonical names. Job
+samples may include `priorities: {"Python": "required"}`. Use a separate held-out
+dataset for reporting accuracy rather than the samples used to tune the rules.
+The evaluator uses local defaults without an LLM unless `--llm` is supplied;
+`--llm` uses the configured shell settings. `--output report.json` also saves the
+report. No real labeled dataset is bundled.
+
+## Core parsing reference
+
+A backend for resume and job description analysis. Document text
 extraction, validated resume/job schemas, taxonomy-based skill extraction and
 normalization, rule-based job description parsing, skill matching, weighted
 skill scoring, overall match percentages, and explicit skill-gap reports are implemented.
 Local NLP resume parsing and optional Ollama LLM extraction are implemented.
-`run.py` provides a backend CLI. API, database, ranking, and `app/main.py` remain
-placeholders. Broader candidate scoring for experience and education is not implemented.
+`run.py` provides a backend CLI. A FastAPI backend supports uploads, saved reports,
+SQLite storage, bearer API keys, summary counts, and candidate ranking. Optional
+experience and education checks use explicit rules and report unknown evidence.
 Skill extraction uses explicit vocabulary matching. The default parser runs
 without downloading a trained NLP model or contacting an LLM.
 
@@ -57,15 +237,15 @@ Missing files raise `FileNotFoundError`; directories raise `IsADirectoryError`.
 Unsupported extensions raise `UnsupportedFileTypeError`. Unreadable, malformed,
 or encrypted documents raise `FileExtractionError`.
 
-Extraction reads embedded text only. Blank and image-only documents return an
-empty string. OCR, DOCX headers/footers/text boxes, and visual layout
-reconstruction are outside this stage. PDF reading order depends on its stored
-text layout.
+Extraction reads embedded text by default. Blank and image-only documents return
+an empty string unless optional PDF OCR is enabled. DOCX headers/footers/text
+boxes and visual layout reconstruction are outside this stage. PDF reading order
+depends on its stored text layout. PDFs are limited to 100 pages, or 30 with OCR.
 
 Uploaded and processed documents, `.env`, and local virtual environments are
 ignored by Git. `.env.example` documents optional parser configuration.
-`run.py` provides a document-analysis CLI; `app/main.py` remains a placeholder,
-so there is no running HTTP API yet.
+`run.py` provides a document-analysis CLI. See the backend API setup below for
+uploads and persistent reports.
 
 ## Step 2, Stage 1: validated resume schema
 
@@ -513,9 +693,8 @@ confidence is metadata, not a proficiency multiplier. Scores measure only the
 normalized requirements supplied: missing vocabulary, incorrect extraction,
 negated resume mentions, and unresolved clauses require review. They are not an
 overall candidate suitability score, verification of credentials, or an
-evaluation of work experience/education. The earlier review's first-line title
-heuristic and direct-extractor Unicode inconsistency remain limitations outside
-this matching implementation.
+evaluation of work experience/education. Separate candidate checks are available
+through `analyze_candidate()` and CLI `--full`.
 
 The matcher and scorer can also be called separately through `match_skills()`
 and `score_skills()`. The analysis service depends on small `match()` and
@@ -584,8 +763,8 @@ The standalone `analyze_skill_gaps(matches)` helper is available from
 
 Serialized coverage and gap reports are validated, round-trip through JSON, and
 do not share mutable skill records with the matcher input. Gap reports describe
-missing normalized evidence, not verified lack of ability. Experience/education
-scoring and candidate ranking remain future work.
+missing normalized evidence, not verified lack of ability. Separate experience/
+education checks and candidate ranking are described below.
 
 ```bash
 .venv/bin/python -m pytest tests/test_scoring_engine.py tests/test_skill_gap_analyzer.py tests/test_analysis_schema.py -q
@@ -613,8 +792,8 @@ python run.py --resume /path/to/resume.pdf --job /path/to/job.docx
 The CLI accepts PDF, DOCX, and UTF-8 TXT files. It prints JSON with `parsing`
 (structured resume, warnings, unresolved fields, LLM status and evidence) and,
 when `--job` is supplied, `analysis`. Omit `--job` to parse a resume only.
-Existing PDF/DOCX limitations, including no OCR, still apply. This is a backend
-CLI; HTTP API endpoints and database persistence remain unimplemented.
+Use `--ocr` for optional scanned-PDF extraction and `--full` for experience and
+education checks. The backend API supports the same parsers with saved reports.
 
 For Python callers:
 
@@ -687,11 +866,12 @@ that receives the document.
 | `LLM_MAX_INPUT_CHARS` | `100000` | Reject oversized LLM input without truncating |
 
 `.env.example` documents these variables. Settings read the shell environment;
-`.env` files are not loaded automatically. `fallback` calls the LLM only when a
-candidate name is missing or a present work/education section produced no
-structured records. `always` requests enrichment for every resume. The merge
-fills missing candidate fields and empty work/education lists; it preserves
-existing local records, so partially parsed lists still need review. Other
+`.env` files are not loaded automatically. `fallback` calls the LLM when a
+candidate name is missing or uses a heuristic, or a present work/education
+section has no records or missing key details. `always` requests enrichment for
+every resume. The merge fills missing candidate fields, empty work/education
+lists, and missing identity fields of matching records. It preserves existing
+local facts, so partially parsed lists still need review. Other
 resume lists are combined without duplicate text entries. Historical local
 warnings remain visible even when the LLM resolves an unresolved field.
 
