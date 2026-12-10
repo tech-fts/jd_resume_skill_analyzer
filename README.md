@@ -2,8 +2,9 @@
 
 Initial scaffold for a resume and job description analyzer. Document text
 extraction, validated resume/job schemas, taxonomy-based skill extraction and
-normalization, rule-based job description parsing, skill matching, and weighted
-skill scoring are implemented. API, database, resume parser, ranking, and
+normalization, rule-based job description parsing, skill matching, weighted
+skill scoring, overall match percentages, and explicit skill-gap reports are implemented.
+API, database, resume parser, ranking, and
 application entry-point files are empty placeholders. Broader candidate scoring
 for experience and education is not implemented.
 Skill extraction uses explicit vocabulary matching; no trained NLP model or LLM
@@ -524,4 +525,67 @@ or ranking rules in this step.
 ```bash
 .venv/bin/python -m pytest tests/test_skill_matcher.py tests/test_scoring_engine.py tests/test_analysis_schema.py -v
 .venv/bin/python -m pytest -q
+```
+
+## Step 6: match percentages and skill gaps
+
+Step 6 extends the existing scoring engine rather than introducing another
+matching or scoring implementation. `analyze_skills(resume, job)` now returns:
+
+| Output | Meaning |
+| --- | --- |
+| `scores.required` / `scores.preferred` | Coverage for each priority |
+| `scores.overall_coverage` | Combined required and preferred coverage, without priority weighting |
+| `scores.overall_skill_score` | Configurable weighted score (80% required, 20% preferred by default) |
+| `skill_gaps.required` / `skill_gaps.preferred` | Unmet requirements, including canonical skill options and JD evidence |
+
+Each coverage object contains `matched_count`, `total_count`, `missing_count`,
+`percentage`, and `gap_percentage`. Match percentage is `100 * matched / total`;
+gap percentage is `100 * missing / total`. Percentages round independently to
+two decimals. With no requirements, both percentages are `None`, and both counts
+are zero. Coverage remains available when configured weights make the weighted
+score unavailable.
+
+For example, one matched required skill and three missing preferred skills
+produce 25% overall coverage, 75% overall gap, and an 80 weighted skill score
+with the default weights:
+
+```python
+from app.schemas.resume import ResumeData
+from app.services.analysis_service import analyze_skills
+from app.services.jd_parser import JDParser
+from app.services.skill_extractor import SkillExtractor
+
+shared = SkillExtractor()
+resume = ResumeData(normalized_skills=shared.extract("Python"))
+job = JDParser(shared).parse("Required: Python\nPreferred: SQL, Docker, Leadership")
+result = analyze_skills(resume, job)
+print(result.scores.overall_coverage.percentage)      # 25.0
+print(result.scores.overall_coverage.gap_percentage)  # 75.0
+print(result.scores.overall_skill_score)              # 80.0
+print(result.model_dump_json(indent=2))
+```
+
+An unmet “AutoCAD or Revit” requirement remains one gap with two options.
+Matching either option removes that gap. Unspecified, explicitly not-required,
+and extra candidate skills do not contribute to scored coverage or gap reports.
+Required and preferred gaps remain separate so callers can prioritize required
+gaps without presenting every alternative option as independently mandatory.
+
+Responsibilities follow SOLID and DRY: the matcher owns requirement resolution;
+`ScoringEngine` owns weighted scoring; `SkillCoverage.from_counts()` and its
+validation own coverage calculations; and `SkillGapAnalyzer` projects existing
+missing requirements into an independent report without rematching skills.
+`analyze_skills()` composes the matcher, scorer, and gap analyzer through small
+protocols. Callers can inject `gap_analyzer=` as well as `matcher=` and `scorer=`.
+The standalone `analyze_skill_gaps(matches)` helper is available from
+`app.services.skill_gap_analyzer`.
+
+Serialized coverage and gap reports are validated, round-trip through JSON, and
+do not share mutable skill records with the matcher input. Gap reports describe
+missing normalized evidence, not verified lack of ability. Experience/education
+scoring and candidate ranking remain future work.
+
+```bash
+.venv/bin/python -m pytest tests/test_scoring_engine.py tests/test_skill_gap_analyzer.py tests/test_analysis_schema.py -q
 ```

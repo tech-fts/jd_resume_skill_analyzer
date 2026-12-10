@@ -3,13 +3,9 @@
 from app.schemas.analysis import SkillCoverage, SkillMatchResult, SkillScoreResult, SkillScoreWeights
 
 
-def _coverage(matched: int, missing: int) -> SkillCoverage:
-    total = matched + missing
-    return SkillCoverage(matched_count=matched, total_count=total,
-                         percentage=round(100 * matched / total, 2) if total else None)
-
-
 class ScoringEngine:
+    """Calculate skill coverage and weighted scores from already matched requirements."""
+
     def __init__(self, weights: SkillScoreWeights | None = None):
         self.weights = SkillScoreWeights.model_validate(
             weights.model_dump() if weights is not None else {})
@@ -17,8 +13,10 @@ class ScoringEngine:
     def score(self, matches: SkillMatchResult) -> SkillScoreResult:
         matches = SkillMatchResult.model_validate(matches.model_dump())
         weights = SkillScoreWeights.model_validate(self.weights.model_dump())
-        required = _coverage(len(matches.matched_required), len(matches.missing_required))
-        preferred = _coverage(len(matches.matched_preferred), len(matches.missing_preferred))
+        required = SkillCoverage.from_counts(
+            len(matches.matched_required), len(matches.matched_required) + len(matches.missing_required))
+        preferred = SkillCoverage.from_counts(
+            len(matches.matched_preferred), len(matches.matched_preferred) + len(matches.missing_preferred))
         active_required = weights.required if required.total_count else 0
         active_preferred = weights.preferred if preferred.total_count else 0
         total_weight = active_required + active_preferred

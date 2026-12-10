@@ -10,6 +10,11 @@ from app.schemas.skill import NormalizedSkill
 from app.utils.text_cleaner import comparison_key
 
 
+def _percentage(part: int, total: int) -> float | None:
+    """Use one rounding policy for every displayed coverage percentage."""
+    return round(100 * part / total, 2) if total else None
+
+
 class SkillRequirementMatch(SchemaModel):
     """One JD requirement, with candidate evidence for any satisfied options."""
 
@@ -75,16 +80,34 @@ class SkillCoverage(SchemaModel):
     matched_count: int = Field(ge=0, strict=True)
     total_count: int = Field(ge=0, strict=True)
     percentage: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
+    missing_count: int | None = Field(default=None, ge=0, strict=True)
+    gap_percentage: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
+
+    @classmethod
+    def from_counts(cls, matched: int, total: int) -> Self:
+        """Build coverage from counts without repeating percentage arithmetic."""
+        return cls(matched_count=matched, total_count=total,
+                   percentage=_percentage(matched, total))
 
     @model_validator(mode="after")
     def valid_coverage(self) -> Self:
         if self.matched_count > self.total_count:
             raise ValueError("matched_count cannot exceed total_count")
-        expected = round(100 * self.matched_count / self.total_count, 2) if self.total_count else None
+        expected = _percentage(self.matched_count, self.total_count)
         if (expected is None) != (self.percentage is None):
             raise ValueError("percentage is unavailable only when total_count is zero")
         if expected is not None and not isclose(expected, self.percentage, abs_tol=1e-9):
             raise ValueError("percentage must reflect the matched/total ratio rounded to two decimals")
+        missing = self.total_count - self.matched_count
+        gap = _percentage(missing, self.total_count)
+        if self.missing_count is not None and self.missing_count != missing:
+            raise ValueError("missing_count must equal total_count minus matched_count")
+        if self.gap_percentage is not None and (
+            gap is None or not isclose(self.gap_percentage, gap, abs_tol=1e-9)
+        ):
+            raise ValueError("gap_percentage must reflect the missing/total ratio")
+        self.missing_count = missing
+        self.gap_percentage = gap
         return self
 
 
@@ -95,9 +118,17 @@ class SkillScoreResult(SchemaModel):
     effective_weights: SkillScoreWeights | None = None
     overall_skill_score: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     unavailable_reason: NonEmptyText | None = None
+    overall_coverage: SkillCoverage | None = None
 
     @model_validator(mode="after")
     def consistent_availability(self) -> Self:
+        coverage = SkillCoverage.from_counts(
+            self.required.matched_count + self.preferred.matched_count,
+            self.required.total_count + self.preferred.total_count,
+        )
+        if self.overall_coverage is not None and self.overall_coverage != coverage:
+            raise ValueError("overall_coverage must combine required and preferred counts")
+        self.overall_coverage = coverage
         if self.overall_skill_score is None:
             if self.unavailable_reason is None or self.effective_weights is not None:
                 raise ValueError("an unavailable score needs a reason and no effective weights")
@@ -106,6 +137,20 @@ class SkillScoreResult(SchemaModel):
         return self
 
 
+class SkillGapReport(SchemaModel):
+    """Unmet requirements by priority; each options list is satisfied by any option."""
+
+    required: list[SkillRequirementMatch] = Field(default_factory=list)
+    preferred: list[SkillRequirementMatch] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def only_unmet_requirements(self) -> Self:
+        # Reuse the match contract's uniqueness and missing-evidence rules.
+        SkillMatchResult(missing_required=self.required, missing_preferred=self.preferred)
+        return self
+
+
 class SkillAnalysisResult(SchemaModel):
     matches: SkillMatchResult
     scores: SkillScoreResult
+    skill_gaps: SkillGapReport = Field(default_factory=SkillGapReport)

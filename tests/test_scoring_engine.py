@@ -141,3 +141,42 @@ def test_docx_inputs_to_complete_skill_analysis(tmp_path, resume_text, jd_text):
     resume = ResumeData(normalized_skills=shared.extract(extract_text(paths[0])))
     job = JDParser(shared).parse(extract_text(paths[1]))
     assert analyze_skills(resume, job).scores.overall_skill_score == 100
+
+
+def test_overall_coverage_is_distinct_from_weighted_score(resume_factory, job_factory):
+    scores = analyze_skills(
+        resume_factory(["Python"]),
+        job_factory(required=["Python"], preferred=["SQL", "Docker", "Leadership"]),
+    ).scores
+    assert scores.overall_skill_score == 80
+    assert scores.overall_coverage.matched_count == 1
+    assert scores.overall_coverage.total_count == 4
+    assert scores.overall_coverage.percentage == 25
+    assert scores.overall_coverage.missing_count == 3
+    assert scores.overall_coverage.gap_percentage == 75
+
+
+@pytest.mark.parametrize("candidate,required,matched,missing,percentage,gap", [
+    ([], [], 0, 0, None, None),
+    ([], ["Python"], 0, 1, 0, 100),
+    (["Python"], ["Python"], 1, 0, 100, 0),
+    (["Python"], ["Python", "SQL", "Docker"], 1, 2, 33.33, 66.67),
+])
+def test_coverage_and_gap_boundaries(resume_factory, job_factory, candidate, required,
+                                     matched, missing, percentage, gap):
+    scores = analyze_skills(resume_factory(candidate), job_factory(required=required)).scores
+    coverage = scores.overall_coverage
+    assert coverage.matched_count == matched
+    assert coverage.missing_count == missing
+    assert coverage.percentage == percentage
+    assert coverage.gap_percentage == gap
+
+
+def test_zero_weight_does_not_hide_skill_gaps(resume_factory, job_factory):
+    result = analyze_skills(
+        resume_factory(), job_factory(required=["Python"]),
+        scorer=ScoringEngine(SkillScoreWeights(required=0, preferred=1)),
+    )
+    assert result.scores.overall_skill_score is None
+    assert result.scores.overall_coverage.gap_percentage == 100
+    assert len(result.skill_gaps.required) == 1

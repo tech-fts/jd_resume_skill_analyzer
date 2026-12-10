@@ -55,3 +55,27 @@ def test_unavailable_score_requires_reason():
         SkillScoreResult(required=SkillCoverage(matched_count=0, total_count=0),
                          preferred=SkillCoverage(matched_count=0, total_count=0),
                          configured_weights=SkillScoreWeights())
+
+
+@pytest.mark.parametrize("overrides", [
+    {"missing_count": 0}, {"missing_count": True}, {"gap_percentage": 25},
+    {"gap_percentage": float("nan")},
+])
+def test_coverage_rejects_inconsistent_gap_values(overrides):
+    with pytest.raises(ValidationError):
+        SkillCoverage(matched_count=1, total_count=2, percentage=50, **overrides)
+
+
+def test_empty_coverage_rejects_defined_gap_percentage():
+    with pytest.raises(ValidationError):
+        SkillCoverage(matched_count=0, total_count=0, gap_percentage=0)
+
+
+def test_score_rejects_inconsistent_overall_coverage(resume_factory, job_factory):
+    from app.services.analysis_service import analyze_skills
+
+    scores = analyze_skills(resume_factory(["Python"]), job_factory(required=["Python"])).scores
+    data = scores.model_dump()
+    data["overall_coverage"] = SkillCoverage.from_counts(0, 1).model_dump()
+    with pytest.raises(ValidationError, match="overall_coverage"):
+        SkillScoreResult.model_validate(data)
